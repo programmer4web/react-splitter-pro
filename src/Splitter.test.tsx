@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import Splitter from './Splitter';
@@ -23,9 +23,9 @@ describe('Splitter layout', () => {
     expect(panels).toHaveLength(3);
     expect(panels.map((panel) => panel.dataset.sizePercent)).toEqual(['25', '60', '15']);
     expect(panels.map((panel) => panel.style.flex)).toEqual([
-      '0 0 25%',
-      '0 0 60%',
-      '0 0 15%',
+      '25 1 0px',
+      '60 1 0px',
+      '15 1 0px',
     ]);
     expect(within(panels[0]).getByText('Sidebar')).toBeInTheDocument();
   });
@@ -67,6 +67,95 @@ describe('Splitter layout', () => {
 
     expect(html).toContain('data-size-percent="30"');
     expect(html).toContain('data-size-percent="70"');
-    expect(html).toContain('flex:0 0 30%');
+    expect(html).toContain('flex:30 1 0px');
+  });
+
+  it('resizes only adjacent panels when dragging a divider', () => {
+    const { container } = render(
+      <Splitter>
+        <Splitter.Panel id="left" defaultSize="30%">Left</Splitter.Panel>
+        <Splitter.Panel id="middle" defaultSize="40%">Middle</Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="30%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+    const root = container.querySelector('[data-orientation]') as HTMLElement;
+    root.getBoundingClientRect = () => ({
+      width: 1000, height: 500, top: 0, left: 0, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}),
+    });
+    const divider = container.querySelector('[data-divider-index="0"]') as HTMLElement;
+    expect(divider).toHaveAttribute('data-hit-area', '16');
+    expect(divider).toHaveAttribute('role', 'separator');
+
+    fireEvent.pointerDown(divider, { pointerId: 7, button: 0, clientX: 300, clientY: 0 });
+    fireEvent.pointerMove(divider, { pointerId: 7, clientX: 400, clientY: 0 });
+
+    const movedSizes = getPanels(container).map((panel) => Number(panel.dataset.sizePercent));
+    expect(movedSizes[0]).toBeCloseTo(30 + (100 / 968) * 100);
+    expect(movedSizes[1]).toBeCloseTo(40 - (100 / 968) * 100);
+    expect(movedSizes[2]).toBe(30);
+    expect(root).toHaveAttribute('data-resizing', 'true');
+    fireEvent.pointerUp(divider, { pointerId: 7 });
+    expect(root).not.toHaveAttribute('data-resizing');
+  });
+
+  it('clamps pointer movement to adjacent panel min and max sizes', () => {
+    const { container } = render(
+      <Splitter>
+        <Splitter.Panel id="left" defaultSize="30%" maxSize="35%">Left</Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="70%" minSize="25%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+    const root = container.querySelector('[data-orientation]') as HTMLElement;
+    root.getBoundingClientRect = () => ({
+      width: 1000, height: 500, top: 0, left: 0, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}),
+    });
+    const divider = container.querySelector('[data-divider-index="0"]') as HTMLElement;
+
+    fireEvent.pointerDown(divider, { pointerId: 9, button: 0, clientX: 300 });
+    fireEvent.pointerMove(divider, { pointerId: 9, clientX: 900 });
+
+    expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['35', '65']);
+  });
+
+  it('uses the vertical pointer axis for vertically stacked panels', () => {
+    const { container } = render(
+      <Splitter orientation="vertical">
+        <Splitter.Panel id="top" defaultSize="40%">Top</Splitter.Panel>
+        <Splitter.Panel id="bottom" defaultSize="60%">Bottom</Splitter.Panel>
+      </Splitter>,
+    );
+    const root = container.querySelector('[data-orientation]') as HTMLElement;
+    root.getBoundingClientRect = () => ({
+      width: 400, height: 800, top: 0, left: 0, right: 400, bottom: 800, x: 0, y: 0, toJSON: () => ({}),
+    });
+    const divider = container.querySelector('[data-divider-index="0"]') as HTMLElement;
+
+    fireEvent.pointerDown(divider, { pointerId: 11, button: 0, clientY: 320 });
+    fireEvent.pointerMove(divider, { pointerId: 11, clientY: 400 });
+
+    const movedSizes = getPanels(container).map((panel) => Number(panel.dataset.sizePercent));
+    expect(movedSizes[0]).toBeCloseTo(40 + (80 / 784) * 100);
+    expect(movedSizes[1]).toBeCloseTo(60 - (80 / 784) * 100);
+    expect(divider).toHaveAttribute('aria-orientation', 'horizontal');
+  });
+
+  it('does not resize when disabled', () => {
+    const { container } = render(
+      <Splitter disabled>
+        <Splitter.Panel id="left" defaultSize="40%">Left</Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="60%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+    const root = container.querySelector('[data-orientation]') as HTMLElement;
+    root.getBoundingClientRect = () => ({
+      width: 1000, height: 500, top: 0, left: 0, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}),
+    });
+    const divider = container.querySelector('[data-divider-index="0"]') as HTMLElement;
+
+    fireEvent.pointerDown(divider, { pointerId: 13, button: 0, clientX: 400 });
+    fireEvent.pointerMove(divider, { pointerId: 13, clientX: 600 });
+
+    expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['40', '60']);
+    expect(root).not.toHaveAttribute('data-resizing');
   });
 });
