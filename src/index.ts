@@ -1,2 +1,2 @@
-export { default as Splitter } from './Splitter';
-export type { SplitterProps } from './Splitter';
+export { default as Splitter, SplitterPanel } from './Splitter';
+export type { PanelSize, SplitterPanelProps, SplitterProps } from './Splitter';
