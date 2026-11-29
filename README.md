@@ -7,10 +7,10 @@ An accessible, MUI-native resizable panels component for React.
 ## Development
 
 ```sh
-yarn install
-yarn test
-yarn build
-yarn storybook
+npm ci
+npm test
+npm run build
+npm run storybook
 ```
 
 ## Compatibility
