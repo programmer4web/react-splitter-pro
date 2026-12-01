@@ -27,7 +27,10 @@ import type {
 
 /** A panel size can be expressed in pixels or as a percentage of the splitter. */
 export type Size = number | `${number}%`;
-/** Backwards-compatible alias for percentage-only panel sizes. */
+/**
+ * @deprecated Use `Size` instead. `PanelSize` is kept for backwards compatibility
+ * and will be removed in a release before v1.0.0.
+ */
 export type PanelSize = Size;
 
 /** Props for an individual splitter panel. */

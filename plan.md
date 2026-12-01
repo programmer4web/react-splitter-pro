@@ -98,7 +98,28 @@ Done when the accessibility checklist passes and a manual VoiceOver or NVDA pass
 - Review every export, prop, callback, handle method, type, slot, and theme augmentation.
 - Review controlled/uncontrolled state and size callback values.
 - Review deprecations and accidental exports.
+- Decision: `PanelSize` is kept as a `@deprecated` alias of `Size`, verified in `dist/Splitter.d.ts`. It will be removed in a release before v1.0.0.
+- Known for docs: `onSizesChange`/`onResizeEnd` emit `` `${number}%`[] `` while `sizes`/`setSizes` accept `Size[]` (intentional round trip). `SplitterProps` extends `HTMLAttributes<HTMLDivElement>`. `SplitterSlotProps` uses `Record<string, unknown>` and should be tightened before 1.0.0.
 - Test declarations in fresh Vite and Next.js TypeScript projects.
+
+Public API (v0.1.2):
+
+| Export | Kind | Status | Notes |
+| --- | --- | --- | --- |
+| `Splitter` | named value | Stable | Root component. Accepts `ref` typed as `SplitterHandle`. |
+| `SplitterPanel` | value | Stable | Panel child. Props: `SplitterPanelProps`. |
+| `useSplitter` | value | Stable | Returns `SplitterHandle \| null`. |
+| `Size` | type | Stable | `number \| \`${number}%\``. |
+| `PanelSize` | type | Deprecated | Alias of `Size`. Removed in a release before v1.0.0. |
+| `SplitterPanelProps` | type | Stable | Per-panel sizing, collapse, and callback props. |
+| `SplitterProps` | type | Stable | Extends `HTMLAttributes<HTMLDivElement>`, so DOM props are part of the API. |
+| `SplitterHandle` | type | Stable | `setSizes`, `collapse`, `expand`, `reset`. `reset` takes no arguments. |
+| `SplitterSlots` | type | Stable | Slot component overrides. |
+| `SplitterSlotProps` | type | Review before 1.0.0 | `Record<string, unknown>` is loose. Tightening after 1.0.0 is breaking. |
+| `SplitterClassKey` | type | Stable | From `themeAugmentation.ts`. |
+| `MuiSplitterComponentsOverrides` | type | Stable | Generic over `Theme`. From `themeAugmentation.ts`. |
+
+Callback values: `onSizesChange` and `onResizeEnd` emit `` `${number}%`[] ``, while `sizes` and `setSizes` accept `Size[]`. This round trip is intentional and must be stated in the API docs.
 
 Done when the public API is documented and semver-safe.
 
