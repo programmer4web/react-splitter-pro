@@ -58,6 +58,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build --output-dir storybook-static",
     "test:package": "npm pack --dry-run --json",
+    "verify:consumers": "node scripts/verify-consumers.mjs",
     "test:ci": "npm test && npm run typecheck && npm run build && npm run test:e2e && npm run test:package && npm run build-storybook",
     "clean:test-artifacts": "node -e \"require('fs').rmSync('test-results',{recursive:true,force:true}); require('fs').rmSync('playwright-report',{recursive:true,force:true})\"",
     "prepublishOnly": "npm test && npm run build"

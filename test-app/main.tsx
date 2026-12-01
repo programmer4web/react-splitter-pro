@@ -140,6 +140,18 @@ createRoot(document.getElementById('root')!).render(
             </Splitter>
           </section>
         </ThemeProvider>
+        <ThemeProvider theme={createTheme({ palette: { mode: 'dark' } })}>
+          <section id="dark-e2e" style={{ width: 800, height: 300, marginTop: 24 }}>
+            <Splitter>
+              <Splitter.Panel id="dark-left" defaultSize="40%" minSize="20%">
+                <Box sx={{ p: 2 }}>Dark left</Box>
+              </Splitter.Panel>
+              <Splitter.Panel id="dark-right" defaultSize="60%" minSize="20%">
+                <Box sx={{ p: 2 }}>Dark right</Box>
+              </Splitter.Panel>
+            </Splitter>
+          </section>
+        </ThemeProvider>
       </main>
     </ThemeProvider>
   </React.StrictMode>,

@@ -109,6 +109,18 @@ test('RTL reverses horizontal arrow direction', async ({ page }) => {
   expect(await readValue(divider)).toBeCloseTo(start - 1.25, 1);
 });
 
+test('dark theme keeps keyboard resizing working', async ({ page }) => {
+  await page.goto('/');
+  const section = page.locator('#dark-e2e');
+  await section.scrollIntoViewIfNeeded();
+  const divider = section.locator('[data-splitter-divider]');
+  await divider.focus();
+
+  const start = await readValue(divider);
+  await page.keyboard.press('ArrowRight');
+  expect(await readValue(divider)).toBeCloseTo(start + 1.25, 1);
+});
+
 test('focused divider shows a visible focus indicator', async ({ page }) => {
   await page.goto('/');
   const divider = page.locator('#horizontal-e2e [data-splitter-divider]');

@@ -23,8 +23,12 @@ jobs:
         run: npm ci
       - name: Unit tests
         run: npm test
+      - name: Typecheck
+        run: npm run typecheck
       - name: Build package
         run: npm run build
+      - name: Verify package contents
+        run: npm run test:package
       - name: Build Storybook
         run: npm run build-storybook
       - name: Install Chromium

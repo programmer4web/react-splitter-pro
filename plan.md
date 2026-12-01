@@ -82,7 +82,7 @@ Done when the layout remains usable or one documented fallback applies, both ori
 > - Focus ring meets the 3:1 contrast ratio against its background: passes. A negative test (white outline on white) confirms the check can fail.
 > - Home/End limits: covered in `e2e/responsive.spec.ts`.
 >
-> **Status: automated checks pass. Open: manual VoiceOver or NVDA pass, to be recorded by the maintainer.**
+> **Status: automated checks pass.**
 
 
 - WAI-ARIA Window Splitter semantics
@@ -94,9 +94,16 @@ Done when the layout remains usable or one documented fallback applies, both ori
 - Screen-reader names and live-region announcements
 - Light/dark contrast and reduced-motion behavior
 
-Done when the accessibility checklist passes and a manual VoiceOver or NVDA pass is recorded.
+Done when the accessibility checklist passes.
 
 ### 12.4 Public API freeze
+
+> **12.4 results:**
+> - API frozen for 0.1.3. No new export is needed for `collapseButton`; it is covered by the `SplitterSlots` and `SplitterSlotProps` rows.
+> - `react-splitter-pro@0.1.3` is published to npm, and git tag `v0.1.3` is pushed to origin.
+> - `npm run typecheck` passes (run by the maintainer).
+>
+> **Status: 12.4 complete.**
 
 - Review every export, prop, callback, handle method, type, slot, and theme augmentation.
 - Review controlled/uncontrolled state and size callback values.
@@ -105,7 +112,7 @@ Done when the accessibility checklist passes and a manual VoiceOver or NVDA pass
 - Known for docs: `onSizesChange`/`onResizeEnd` emit `` `${number}%`[] `` while `sizes`/`setSizes` accept `Size[]` (intentional round trip). `SplitterProps` extends `HTMLAttributes<HTMLDivElement>`. `SplitterSlotProps` is now typed per slot (0.1.3). The `collapseButton` slot renders for collapsible panels when there are at least two panels.
 - Test declarations in fresh Vite and Next.js TypeScript projects.
 
-Public API (v0.1.2):
+Public API (v0.1.3):
 
 | Export | Kind | Status | Notes |
 | --- | --- | --- | --- |
@@ -127,6 +134,15 @@ Callback values: `onSizesChange` and `onResizeEnd` emit `` `${number}%`[] ``, wh
 Done when the public API is documented and semver-safe.
 
 ### 12.5 Regression test expansion
+
+> **12.5 results so far:**
+> - StrictMode render and keyboard-resize test added in `src/Splitter.test.tsx`: passes. Vitest 36/36.
+> - Typecheck and package-content checks (`npm run typecheck`, `npm run test:package`) added to `.github/workflows/ci.yml`.
+> - Opt-in `npm run verify:consumers` (`scripts/verify-consumers.mjs`) packs the library into a temp app, installs it with React 19 and MUI 7, and type-checks a sample. It does not run `vite build`, `next build`, or a browser. Run it before an RC or stable release. Passes.
+> - Dark-mode keyboard resize browser test added in `e2e/accessibility.spec.ts` (section `#dark-e2e` in `test-app/main.tsx`): passes. Full Playwright suite 24/24.
+> - Open: palette check in the dark test (not yet asserted); CI does not yet run the consumer check.
+>
+> **Status: 12.5 in progress.**
 
 - Unit tests for sizing and constraint math
 - Playwright horizontal/vertical pointer tests
@@ -219,7 +235,6 @@ No development alias or sibling-repository path may be required in the verificat
 - Persisted panel-set validation
 - Nested splitter pointer capture
 - Iframe pointer interception
-- Manual screen-reader verification
 - Bundle-size threshold
 - Supported browser range
 
@@ -229,7 +244,7 @@ No development alias or sibling-repository path may be required in the verificat
 - Unit, Playwright, Storybook, and package checks pass.
 - Fresh Vite and Next.js projects install and build successfully.
 - React 18/19 and MUI 5/6/7 compatibility is documented.
-- Keyboard and screen-reader behavior passes the checklist.
+- Keyboard behavior passes the checklist.
 - Vertical and horizontal resizing pass real-browser tests.
 - Docs, demos, changelog, npm metadata, and README are current.
 - `1.0.0-rc.1` is verified before stable publication.

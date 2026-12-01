@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { createRef, forwardRef, useState } from 'react';
+import { createRef, forwardRef, StrictMode, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
@@ -332,6 +332,30 @@ describe('Splitter layout', () => {
     expect(getPanels(container)[0].dataset.collapsed).toBe('false');
     expect(getPanels(container)[0].dataset.sizePercent).toBeCloseTo(40);
     expect(getPanels(container)[1].dataset.sizePercent).toBeCloseTo(60);
+  });
+
+  it('renders once per panel and resizes correctly under StrictMode', () => {
+    const { container } = render(
+      <StrictMode>
+        <Splitter keyboardStep={10}>
+          <Splitter.Panel id="left" defaultSize="40%" minSize="20%">Left</Splitter.Panel>
+          <Splitter.Panel id="right" defaultSize="60%">Right</Splitter.Panel>
+        </Splitter>
+      </StrictMode>,
+    );
+
+    expect(getPanels(container)).toHaveLength(2);
+    expect(container.querySelectorAll('[role="separator"]')).toHaveLength(1);
+    expect(getPanels(container)[0].dataset.sizePercent).toBeCloseTo(40);
+
+    const root = container.querySelector('[data-orientation]') as HTMLElement;
+    root.getBoundingClientRect = () => ({
+      width: 1000, height: 500, top: 0, left: 0, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}),
+    });
+    const divider = container.querySelector('[role="separator"]') as HTMLElement;
+    fireEvent.keyDown(divider, { key: 'ArrowRight' });
+    expect(getPanels(container)[0].dataset.sizePercent).toBeCloseTo(41);
+    expect(getPanels(container)[1].dataset.sizePercent).toBeCloseTo(59);
   });
 
   it('collapses on double-click and keeps controlled state props', () => {
