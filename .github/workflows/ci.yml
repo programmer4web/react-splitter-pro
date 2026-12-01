@@ -29,6 +29,8 @@ jobs:
         run: npm run build
       - name: Verify package contents
         run: npm run test:package
+      - name: Verify consumer install
+        run: npm run verify:consumers
       - name: Build Storybook
         run: npm run build-storybook
       - name: Install Chromium
