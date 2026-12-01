@@ -36,18 +36,20 @@ Test the published package or a freshly packed tarball in isolated projects:
 Done when both fresh apps install and build successfully, no hydration mismatch or relevant peer-dependency warning remains, and no sibling-repository or source alias is required.
 
 ### 12.2 Responsive and constraint QA
-> **12.2 results so far (Vitest 31/31, Playwright 10/10 in `test-app`, `e2e/splitter.spec.ts` and `e2e/responsive.spec.ts`):**
+> **12.2 results so far (Vitest 31/31, Playwright 14/14 in `test-app`, `e2e/splitter.spec.ts` and `e2e/responsive.spec.ts`):**
 > - Narrow container (360px) horizontal drag and min/max limits at that width: passes.
 > - Window resize with Home/End limits: passes.
 > - Fluid-width container shrinking with the viewport, panels stay visible: passes.
 > - Dynamic add/remove of a third panel with a working divider: passes.
 > - Single touch drag on the horizontal divider (Chromium, `hasTouch`): passes.
-> - Persisted horizontal layout restored after reload: passes. Fixed a bug where the write effect overwrote the saved layout with defaults on mount (`src/Splitter.tsx`). Regression test added in `src/Splitter.test.tsx`.
-> - Persisted vertical layout restored after reload: passes.
+> - Pen-pointer drag on the horizontal divider: passes. This uses synthetic `PointerEvent`s with `pointerType: 'pen'`, not real pen hardware.
+> - Scrollable panel content keeps its scroll position while the divider is moved: passes.
+> - Nested splitters with independent dividers: passes.
+> - Iframe pane stays rendered while its divider is dragged: passes.
+> - Persisted horizontal and vertical layouts restored after reload: pass. Fixed a bug where the write effect overwrote the saved layout with defaults on mount (`src/Splitter.tsx`). Regression test added in `src/Splitter.test.tsx`.
 > - Existing Vitest coverage: min/max constraints, nested splitters, iframe pane, vertical orientation, RTL, persisted layouts.
-> - Not yet covered: pen input and scrollable content.
 >
-> **Status: 12.2 partially verified.** Remaining items above are open.
+> **Status: 12.2 verified with one caveat.** Real pen hardware has not been tested; pen input is covered with synthetic events only.
 
 
 

@@ -78,6 +78,45 @@ createRoot(document.getElementById('root')!).render(
             </Splitter.Panel>
           </Splitter>
         </section>
+        <section id="scroll-e2e" style={{ width: 800, height: 300, marginTop: 24 }}>
+          <Splitter>
+            <Splitter.Panel id="scroll-left" defaultSize="40%" minSize="20%">
+              <Box id="scroll-content" sx={{ p: 2, height: 260, overflowY: 'auto' }}>
+                <Box sx={{ height: 1000 }}>Scrollable content</Box>
+              </Box>
+            </Splitter.Panel>
+            <Splitter.Panel id="scroll-right" defaultSize="60%" minSize="20%">
+              <Box sx={{ p: 2 }}>Scroll right</Box>
+            </Splitter.Panel>
+          </Splitter>
+        </section>
+        <section id="nested-e2e" style={{ width: 800, height: 300, marginTop: 24 }}>
+          <Splitter>
+            <Splitter.Panel id="nested-outer-left" defaultSize="50%" minSize="20%">
+              <Splitter orientation="vertical">
+                <Splitter.Panel id="nested-inner-top" defaultSize="50%" minSize="20%">
+                  <Box sx={{ p: 2 }}>Nested top</Box>
+                </Splitter.Panel>
+                <Splitter.Panel id="nested-inner-bottom" defaultSize="50%" minSize="20%">
+                  <Box sx={{ p: 2 }}>Nested bottom</Box>
+                </Splitter.Panel>
+              </Splitter>
+            </Splitter.Panel>
+            <Splitter.Panel id="nested-outer-right" defaultSize="50%" minSize="20%">
+              <Box sx={{ p: 2 }}>Nested right</Box>
+            </Splitter.Panel>
+          </Splitter>
+        </section>
+        <section id="iframe-e2e" style={{ width: 800, height: 300, marginTop: 24 }}>
+          <Splitter>
+            <Splitter.Panel id="iframe-left" defaultSize="50%" minSize="20%">
+              <iframe title="Embedded pane" srcDoc="<p>Embedded content</p>" style={{ width: '100%', height: '100%', border: 0 }} />
+            </Splitter.Panel>
+            <Splitter.Panel id="iframe-right" defaultSize="50%" minSize="20%">
+              <Box sx={{ p: 2 }}>Iframe right</Box>
+            </Splitter.Panel>
+          </Splitter>
+        </section>
       </main>
     </ThemeProvider>
   </React.StrictMode>,

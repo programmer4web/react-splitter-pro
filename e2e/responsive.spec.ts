@@ -126,6 +126,94 @@ test('keeps min and max limits at a narrow width', async ({ page }) => {
   await expect(divider).toHaveAttribute('aria-valuenow', '20');
 });
 
+test('drags the horizontal divider with a pen pointer', async ({ page }) => {
+  await page.goto('/');
+  const section = page.locator('#horizontal-e2e');
+  await section.scrollIntoViewIfNeeded();
+  const divider = section.locator('[data-splitter-divider]');
+  const before = await divider.getAttribute('aria-valuenow');
+
+  await divider.evaluate((el: HTMLElement) => {
+    const rect = el.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const pen = (type: string, clientX: number) =>
+      new PointerEvent(type, {
+        pointerId: 7,
+        pointerType: 'pen',
+        isPrimary: true,
+        bubbles: true,
+        clientX,
+        clientY: y,
+        button: 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+      });
+    el.dispatchEvent(pen('pointerdown', x));
+    for (let step = 1; step <= 5; step++) el.dispatchEvent(pen('pointermove', x + step * 16));
+    el.dispatchEvent(pen('pointerup', x + 80));
+  });
+
+  await expect(divider).not.toHaveAttribute('aria-valuenow', before!);
+  await expect(section.locator('[data-orientation="horizontal"]')).not.toHaveAttribute(
+    'data-resizing',
+    'true',
+  );
+});
+
+test('scrolls panel content without losing divider control', async ({ page }) => {
+  await page.goto('/');
+  const section = page.locator('#scroll-e2e');
+  await section.scrollIntoViewIfNeeded();
+  const scroller = section.locator('#scroll-content');
+
+  await scroller.evaluate((el: HTMLElement) => {
+    el.scrollTop = 200;
+  });
+  await expect(scroller).toHaveJSProperty('scrollTop', 200);
+
+  const divider = section.locator('[data-splitter-divider]');
+  await divider.focus();
+  await page.keyboard.press('End');
+  await expect(divider).toHaveAttribute('aria-valuenow', '80');
+
+});
+
+test('renders nested splitters with independent dividers', async ({ page }) => {
+  await page.goto('/');
+  const section = page.locator('#nested-e2e');
+  await section.scrollIntoViewIfNeeded();
+  const dividers = section.locator('[data-splitter-divider]');
+  await expect(dividers).toHaveCount(2);
+
+  const inner = dividers.nth(1);
+  await inner.focus();
+  await page.keyboard.press('End');
+  await expect(inner).toHaveAttribute('aria-valuenow', '80');
+  await expect(dividers.nth(0)).toHaveAttribute('aria-valuenow', '50');
+});
+
+test('keeps an iframe pane rendered while its divider is dragged', async ({ page }) => {
+  await page.goto('/');
+  const section = page.locator('#iframe-e2e');
+  await section.scrollIntoViewIfNeeded();
+  const frame = section.locator('iframe[title="Embedded pane"]');
+  await expect(frame).toBeVisible();
+
+  const divider = section.locator('[data-splitter-divider]');
+  const box = await divider.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box!.x + box!.width / 2 + 60, box!.y + box!.height / 2, { steps: 5 });
+  await page.mouse.up();
+
+  await expect(frame).toBeVisible();
+  await expect(section.locator('[data-orientation="horizontal"]')).not.toHaveAttribute(
+    'data-resizing',
+    'true',
+  );
+});
+
 test.describe('touch input', () => {
   test.use({ hasTouch: true });
 
