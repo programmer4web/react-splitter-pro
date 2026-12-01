@@ -1,8 +1,21 @@
 import Box from '@mui/material/Box';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { useTheme } from '@mui/material/styles';
-import { Children, Fragment, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Children,
+  Fragment,
+  createContext,
+  forwardRef,
+  isValidElement,
+  useContext,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type {
+  ForwardedRef,
   HTMLAttributes,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
@@ -54,6 +67,14 @@ export interface SplitterProps extends HTMLAttributes<HTMLDivElement> {
   disabled?: boolean;
   /** Keyboard resize step in pixels. */
   keyboardStep?: number;
+  /** Controlled panel sizes, one entry per panel. */
+  sizes?: Size[];
+  /** Called as panel sizes change. */
+  onSizesChange?: (sizes: number[]) => void;
+  /** Called when a resize begins. */
+  onResizeStart?: () => void;
+  /** Called when a resize ends. */
+  onResizeEnd?: (sizes: number[]) => void;
   /** MUI system styles applied to the root. */
   sx?: SxProps<Theme>;
 }
@@ -195,7 +216,22 @@ function clampPairDelta(
   return Math.min(maxDelta, Math.max(minDelta, requested));
 }
 
-type SplitterComponent = ((props: SplitterProps) => React.ReactElement) & {
+export interface SplitterHandle {
+  setSizes: (sizes: Size[]) => void;
+  collapse: (id: string) => void;
+  expand: (id: string) => void;
+  reset: () => void;
+}
+
+const SplitterContext = createContext<SplitterHandle | null>(null);
+
+export function useSplitter(): SplitterHandle | null {
+  return useContext(SplitterContext);
+}
+
+type SplitterComponent = React.ForwardRefExoticComponent<
+  SplitterProps & React.RefAttributes<SplitterHandle>
+> & {
   Panel: typeof SplitterPanel;
 };
 
@@ -203,17 +239,20 @@ type SplitterComponent = ((props: SplitterProps) => React.ReactElement) & {
  * MUI-themed flex container for statically sized panels.
  * Interactive resizing and pixel constraints are introduced in later milestones.
  */
-const Splitter: SplitterComponent = Object.assign(
-  function Splitter({
+const SplitterBase = function Splitter({
     children,
     orientation = 'horizontal',
     handleHitArea = 8,
     keyboardStep = 10,
+    sizes: controlledSizes,
+    onSizesChange,
+    onResizeStart,
+    onResizeEnd,
     disabled = false,
     sx,
     className,
     ...other
-  }: SplitterProps) {
+  }: SplitterProps, ref: ForwardedRef<SplitterHandle>) {
     const panels = useMemo(
       () => Children.toArray(children).filter(
         (child): child is React.ReactElement<SplitterPanelProps> =>
@@ -221,11 +260,38 @@ const Splitter: SplitterComponent = Object.assign(
       ),
       [children],
     );
-    const [sizes, setSizes] = useState<number[]>(() => resolvePanelSizes(panels));
+    const [sizes, setSizesState] = useState<number[]>(() => resolvePanelSizes(panels));
     const [collapsed, setCollapsed] = useState<boolean[]>(() =>
       panels.map((panel) => panel.props.collapsed ?? panel.props.defaultCollapsed ?? false),
     );
     const [containerSize, setContainerSize] = useState(0);
+
+    const setSizes = (
+      next: number[] | ((current: number[]) => number[]),
+      notify = true,
+    ) => {
+      const apply = (current: number[]) => {
+        const resolved = typeof next === 'function' ? next(current) : next;
+        if (controlledSizes === undefined) setSizesState(resolved);
+        if (notify) onSizesChange?.(resolved);
+        return resolved;
+      };
+      if (controlledSizes === undefined) {
+        setSizesState(apply);
+      } else {
+        apply(sizes);
+      }
+    };
+
+    useEffect(() => {
+      if (controlledSizes === undefined) return;
+      const fallback = resolvePanelSizes(panels, containerSize);
+      const normalized = controlledSizes.map((size, index) =>
+        sizeToPercentage(size, containerSize || 100) ?? fallback[index] ?? 0,
+      );
+      setSizesState(normalizeMixedSizes(panels, normalized, containerSize || 100, collapsed));
+    }, [controlledSizes, panels, containerSize, collapsed]);
+
     const [dragging, setDragging] = useState(false);
     const [announcement, setAnnouncement] = useState('');
     const theme = useTheme();
@@ -273,6 +339,7 @@ const Splitter: SplitterComponent = Object.assign(
     }, [hitArea, isHorizontal, panels]);
 
     const startDrag = (index: number, event: ReactPointerEvent<HTMLDivElement>) => {
+      onResizeStart?.();
       if (disabled || event.button > 0 || !rootRef.current) return;
       const rect = rootRef.current.getBoundingClientRect();
       const dividerSpace = Math.max(0, panels.length - 1) * hitArea;
@@ -425,6 +492,7 @@ const Splitter: SplitterComponent = Object.assign(
       if (!drag) return;
       dragRef.current = null;
       setDragging(false);
+      onResizeEnd?.(sizes);
       if (event) {
         try {
           if (drag.captureTarget.hasPointerCapture(event.pointerId)) {
@@ -436,10 +504,67 @@ const Splitter: SplitterComponent = Object.assign(
       }
     };
 
+    useImperativeHandle(ref, () => ({
+      setSizes: (nextSizes: Size[]) => {
+        const resolved = nextSizes.map((size, index) =>
+          sizeToPercentage(size, containerSize || 100) ?? resolvePanelSizes(panels, containerSize)[index] ?? 0,
+        );
+        const normalized = normalizeMixedSizes(panels, resolved, containerSize || 100, collapsed);
+        setSizes(normalized);
+      },
+      collapse: (id: string) => {
+        const dividerIndex = panels.findIndex((panel, index) =>
+          panel.props.id === id && (panel.props.collapsible || panels[index + 1]?.props.collapsible),
+        );
+        if (dividerIndex >= 0) toggleCollapsed(dividerIndex);
+      },
+      expand: (id: string) => {
+        const index = panels.findIndex((panel) => panel.props.id === id);
+        if (index < 0) return;
+        if (collapsed[index]) {
+          const dividerIndex = index > 0 && panels[index - 1].props.collapsible
+            ? index - 1
+            : index < panels.length - 1
+              ? index
+              : index - 1;
+          if (dividerIndex >= 0) toggleCollapsed(dividerIndex);
+        }
+      },
+      reset: () => {
+        const resolved = resolvePanelSizes(panels, containerSize);
+        setSizes(resolved);
+        setCollapsed(panels.map((panel) => panel.props.collapsible
+          ? panel.props.collapsed ?? panel.props.defaultCollapsed ?? false
+          : false));
+      },
+    }), [panels, sizes, containerSize, collapsed, toggleCollapsed]);
+
+    const handleValue: SplitterHandle = {
+      setSizes: (nextSizes: Size[]) => {
+        const resolved = nextSizes.map((size, index) =>
+          sizeToPercentage(size, containerSize || 100) ?? resolvePanelSizes(panels, containerSize)[index] ?? 0,
+        );
+        setSizes(normalizeMixedSizes(panels, resolved, containerSize || 100, collapsed));
+      },
+      collapse: (id: string) => {
+        const index = panels.findIndex((panel) => panel.props.id === id);
+        if (index >= 0) toggleCollapsed(index);
+      },
+      expand: (id: string) => {
+        const index = panels.findIndex((panel) => panel.props.id === id);
+        if (index >= 0 && collapsed[index]) toggleCollapsed(index);
+      },
+      reset: () => {
+        setSizes(resolvePanelSizes(panels, containerSize));
+        setCollapsed(panels.map((panel) => panel.props.collapsed ?? panel.props.defaultCollapsed ?? false));
+      },
+    };
+
     const dividerCount = Math.max(0, panels.length - 1);
     const dividerSpace = dividerCount * hitArea;
 
     return (
+      <SplitterContext.Provider value={handleValue}>
       <Box
         ref={rootRef}
         className={className}
@@ -554,8 +679,12 @@ const Splitter: SplitterComponent = Object.assign(
           {announcement}
         </Box>
       </Box>
+      </SplitterContext.Provider>
     );
-  },
+  };
+
+const Splitter: SplitterComponent = Object.assign(
+  forwardRef<SplitterHandle, SplitterProps>(SplitterBase),
   { Panel: SplitterPanel },
 );
 

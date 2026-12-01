@@ -1,8 +1,10 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
-import Splitter from './Splitter';
+import Splitter, { useSplitter } from './Splitter';
+import type { SplitterHandle } from './Splitter';
 
 // Vitest does not enable global hooks by default, so clean up explicitly.
 afterEach(() => cleanup());
@@ -256,6 +258,58 @@ describe('Splitter layout', () => {
     expect(getPanels(container)[0].dataset.collapsed).toBe('true');
     fireEvent.doubleClick(container.querySelector('[data-splitter-divider]') as HTMLElement);
     expect(onCollapsedChange).toHaveBeenCalledWith(false);
+  });
+
+  it('supports controlled sizes and emits percentage callbacks', () => {
+    const onSizesChange = vi.fn();
+    const { container, rerender } = render(
+      <Splitter sizes={['30%', '70%']} onSizesChange={onSizesChange}>
+        <Splitter.Panel id="left">Left</Splitter.Panel>
+        <Splitter.Panel id="right">Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['30', '70']);
+
+    rerender(
+      <Splitter sizes={['45%', '55%']} onSizesChange={onSizesChange}>
+        <Splitter.Panel id="left">Left</Splitter.Panel>
+        <Splitter.Panel id="right">Right</Splitter.Panel>
+      </Splitter>,
+    );
+    expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['45', '55']);
+
+    const divider = container.querySelector('[role="separator"]') as HTMLElement;
+    const root = container.querySelector('[data-orientation]') as HTMLElement;
+    root.getBoundingClientRect = () => ({
+      width: 1000, height: 500, top: 0, left: 0, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}),
+    });
+    fireEvent.pointerDown(divider, { pointerId: 21, button: 0, clientX: 450 });
+    fireEvent.pointerMove(divider, { pointerId: 21, clientX: 550 });
+    expect(onSizesChange).toHaveBeenCalled();
+  });
+
+  it('exposes setSizes and reset through a forwarded ref and useSplitter context', () => {
+    const ref = createRef<SplitterHandle>();
+    const { container } = render(
+      <Splitter ref={ref}>
+        <Splitter.Panel id="left" defaultSize="30%">Left</Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="70%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    act(() => ref.current?.setSizes(['60%', '40%']));
+    expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['60', '40']);
+
+    act(() => ref.current?.reset());
+    expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['30', '70']);
+
+    function ContextProbe() {
+      const handle = useSplitter();
+      expect(handle).not.toBeNull();
+      return null;
+    }
+    render(<Splitter><ContextProbe /></Splitter>);
   });
 
   it('does not resize by keyboard when disabled', () => {
