@@ -345,7 +345,7 @@ const SplitterBase = function Splitter(
       }
 
       const panelIds = panels.map((panel) => panel.props.id);
-      const persisted = readPersistedLayout(persistKey, panelIds);
+      const persisted = readPersistedLayout(`${persistKey}:${orientation}`, panelIds);
       if (persisted) {
         setSizesState(normalizeMixedSizes(panels, persisted.sizes, containerSize || 100, persisted.collapsed));
         setCollapsed(panels.map((panel, index) =>
@@ -353,16 +353,16 @@ const SplitterBase = function Splitter(
         ));
       }
       persistenceReadyRef.current = true;
-    }, [persistKey, panels, controlledSizes]);
+    }, [persistKey, panels, controlledSizes, orientation]);
 
     useEffect(() => {
       if (!persistKey || controlledSizes !== undefined || !persistenceReadyRef.current) return;
-      writePersistedLayout(persistKey, {
+      writePersistedLayout(`${persistKey}:${orientation}`, {
         panelIds: panels.map((panel) => panel.props.id),
         sizes,
         collapsed,
       });
-    }, [persistKey, panels, sizes, collapsed, controlledSizes]);
+    }, [persistKey, panels, sizes, collapsed, controlledSizes, orientation]);
 
     const setSizes = (
       next: number[] | ((current: number[]) => number[]),
@@ -441,10 +441,9 @@ const SplitterBase = function Splitter(
       if (disabled || event.button > 0 || !rootRef.current) return;
       const rect = rootRef.current.getBoundingClientRect();
       const dividerSpace = Math.max(0, panels.length - 1) * hitArea;
-      const childGapCount = Math.max(0, panels.length * 2 - 2);
       const computed = window.getComputedStyle(rootRef.current);
       const gap = Number.parseFloat(isHorizontal ? computed.columnGap : computed.rowGap) || 0;
-      const containerSize = (isHorizontal ? rect.width : rect.height) - dividerSpace - childGapCount * gap;
+      const containerSize = (isHorizontal ? rect.width : rect.height) - dividerSpace - gap * 2 * Math.max(0, panels.length - 1);
       if (containerSize <= 0) return;
       event.preventDefault();
       dragRef.current = {
@@ -681,6 +680,7 @@ const SplitterBase = function Splitter(
             position: 'relative',
             minWidth: 0,
             minHeight: 0,
+            boxSizing: 'border-box',
             overflow: 'hidden',
             userSelect: dragging ? 'none' : undefined,
             '&[data-resizing="true"] iframe': { pointerEvents: 'none' },
@@ -699,9 +699,12 @@ const SplitterBase = function Splitter(
               style={{ flex: `${sizes[index]} 1 0px` }}
               {...(slotProps.panel as object)}
               sx={[{
+                boxSizing: 'border-box',
                 minWidth: 0,
                 minHeight: 0,
                 overflow: 'auto',
+                flexShrink: 1,
+                ...(isHorizontal ? { height: '100%' } : { width: '100%' }),
                 transition: dragging ? 'none' : 'flex-basis 180ms ease, flex-grow 180ms ease',
                 '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
               }, ...(Array.isArray(panel.props.sx) ? panel.props.sx : panel.props.sx ? [panel.props.sx] : [])]}
@@ -724,7 +727,10 @@ const SplitterBase = function Splitter(
                 data-hit-area={hitArea}
                 onKeyDown={(event: ReactKeyboardEvent<HTMLDivElement>) => resizeByKeyboard(index, event)}
                 onDoubleClick={() => toggleCollapsed(index)}
-                onPointerDown={(event: ReactPointerEvent<HTMLDivElement>) => startDrag(index, event)}
+                onPointerDown={(event: ReactPointerEvent<HTMLDivElement>) => {
+                  event.stopPropagation();
+                  startDrag(index, event);
+                }}
                 onPointerMove={moveDrag}
                 onPointerUp={finishDrag}
                 onPointerCancel={finishDrag}
@@ -732,7 +738,9 @@ const SplitterBase = function Splitter(
                 {...(slotProps.divider as object)}
                 sx={{
                   flex: `0 0 ${hitArea}px`,
+                  flexShrink: 0,
                   alignSelf: 'stretch',
+                  boxSizing: 'border-box',
                   position: 'relative',
                   zIndex: 3,
                   cursor: disabled ? 'default' : isHorizontal ? 'col-resize' : 'row-resize',
@@ -741,8 +749,22 @@ const SplitterBase = function Splitter(
                   bgcolor: disabled ? 'action.disabledBackground' : 'divider',
                   transition: 'background-color 120ms ease',
                   ...(isHorizontal
-                    ? { minHeight: 0, borderLeft: '1px solid', borderRight: '1px solid', borderColor: 'divider' }
-                    : { minWidth: 0, borderTop: '1px solid', borderBottom: '1px solid', borderColor: 'divider' }),
+                    ? {
+                        width: hitArea,
+                        height: '100%',
+                        minHeight: 0,
+                        borderLeft: '1px solid',
+                        borderRight: '1px solid',
+                        borderColor: 'divider',
+                      }
+                    : {
+                        width: '100%',
+                        height: hitArea,
+                        minWidth: 0,
+                        borderTop: '1px solid',
+                        borderBottom: '1px solid',
+                        borderColor: 'divider',
+                      }),
                   '&::after': {
                     content: '""',
                     position: 'absolute',

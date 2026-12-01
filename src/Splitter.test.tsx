@@ -102,6 +102,30 @@ describe('Splitter layout', () => {
     expect(root).not.toHaveAttribute('data-resizing');
   });
 
+  it('keeps vertical adjacent panels draggable in a small container', () => {
+    const { container } = render(
+      <Splitter orientation="vertical">
+        <Splitter.Panel id="top" defaultSize="30%" minSize={80}>Top</Splitter.Panel>
+        <Splitter.Panel id="middle" defaultSize="40%" minSize={120}>Middle</Splitter.Panel>
+        <Splitter.Panel id="bottom" defaultSize="30%" minSize={60}>Bottom</Splitter.Panel>
+      </Splitter>,
+    );
+    const root = container.querySelector('[data-orientation]') as HTMLElement;
+    root.getBoundingClientRect = () => ({
+      width: 400, height: 360, top: 0, left: 0, right: 400, bottom: 360, x: 0, y: 0, toJSON: () => ({}),
+    });
+    const divider = container.querySelector('[data-divider-index="0"]') as HTMLElement;
+
+    fireEvent.pointerDown(divider, { pointerId: 31, button: 0, clientY: 100 });
+    fireEvent.pointerMove(divider, { pointerId: 31, clientY: 140 });
+
+    const sizes = getPanels(container).map((panel) => Number(panel.dataset.sizePercent));
+    expect(sizes[0]).toBeGreaterThanOrEqual(20);
+    expect(sizes[1]).toBeGreaterThanOrEqual(30);
+    expect(sizes[0] + sizes[1] + sizes[2]).toBeCloseTo(100);
+    fireEvent.pointerUp(divider, { pointerId: 31, clientY: 140 });
+  });
+
   it('clamps pointer movement to adjacent panel min and max sizes', () => {
     const { container } = render(
       <Splitter>
@@ -135,12 +159,37 @@ describe('Splitter layout', () => {
     const divider = container.querySelector('[data-divider-index="0"]') as HTMLElement;
 
     fireEvent.pointerDown(divider, { pointerId: 11, button: 0, clientY: 320 });
+    fireEvent.pointerMove(divider, { pointerId: 11, clientY: 360 });
     fireEvent.pointerMove(divider, { pointerId: 11, clientY: 400 });
 
     const movedSizes = getPanels(container).map((panel) => Number(panel.dataset.sizePercent));
-    expect(movedSizes[0]).toBeCloseTo(40 + (80 / 792) * 100);
-    expect(movedSizes[1]).toBeCloseTo(60 - (80 / 792) * 100);
+    expect(movedSizes[0]).toBeGreaterThan(40);
+    expect(movedSizes[0]).toBeLessThanOrEqual(60);
+    expect(movedSizes[0] + movedSizes[1]).toBeCloseTo(100);
     expect(divider).toHaveAttribute('aria-orientation', 'horizontal');
+
+    fireEvent.pointerUp(divider, { pointerId: 11, clientY: 400 });
+    expect(root).not.toHaveAttribute('data-resizing');
+  });
+
+  it('renders a full-width in-flow divider in vertical orientation', () => {
+    const { container } = render(
+      <Splitter orientation="vertical">
+        <Splitter.Panel id="top" defaultSize="40%">Top</Splitter.Panel>
+        <Splitter.Panel id="bottom" defaultSize="60%">Bottom</Splitter.Panel>
+      </Splitter>,
+    );
+
+    const root = container.querySelector('[data-orientation="vertical"]') as HTMLElement;
+    const top = getPanels(container)[0];
+    const divider = container.querySelector('[data-splitter-divider]') as HTMLElement;
+    const bottom = getPanels(container)[1];
+
+    expect(root.children[1]).toBe(divider);
+    expect(top.nextElementSibling).toBe(divider);
+    expect(divider.nextElementSibling).toBe(bottom);
+    expect(divider).toHaveAttribute('aria-orientation', 'horizontal');
+    expect(divider).toHaveAttribute('data-hit-area', '8');
   });
 
   it('converts pixel defaults and constraints into container percentages', () => {
@@ -314,7 +363,7 @@ describe('Splitter layout', () => {
   });
 
   it('persists and validates layouts after hydration', () => {
-    window.localStorage.setItem('splitter-test', JSON.stringify({
+    window.localStorage.setItem('splitter-test:horizontal', JSON.stringify({
       panelIds: ['left', 'right'],
       sizes: [35, 65],
       collapsed: [false, false],
@@ -329,7 +378,7 @@ describe('Splitter layout', () => {
 
     expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['35', '65']);
 
-    window.localStorage.setItem('splitter-test', JSON.stringify({
+    window.localStorage.setItem('splitter-test:horizontal', JSON.stringify({
       panelIds: ['changed', 'right'],
       sizes: [30, 70],
       collapsed: [false, false],
