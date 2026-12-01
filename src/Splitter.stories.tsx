@@ -1,3 +1,4 @@
+import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
 import { Paper, Typography } from '@mui/material';
 import Splitter from './Splitter';
@@ -10,6 +11,25 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+export const ControlledLayout: Story = {
+  render: () => {
+    const [sizes, setSizes] = React.useState<(number | `${number}%`)[]>(['30%', '70%']);
+    return (
+      <div>
+        <Typography sx={{ mb: 1 }}>Controlled sizes: {sizes.join(', ')}</Typography>
+        <Splitter sizes={sizes} onSizesChange={(next) => setSizes(next)} sx={{ height: 420 }}>
+          <Splitter.Panel id="navigation" minSize="20%">
+            <Paper variant="outlined" sx={{ height: '100%', p: 2 }}>Navigation</Paper>
+          </Splitter.Panel>
+          <Splitter.Panel id="workspace" minSize="30%">
+            <Paper variant="outlined" sx={{ height: '100%', p: 2 }}>Workspace</Paper>
+          </Splitter.Panel>
+        </Splitter>
+      </div>
+    );
+  },
+};
 
 export const HorizontalLayout: Story = {
   render: () => (
