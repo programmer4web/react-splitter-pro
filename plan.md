@@ -14,9 +14,10 @@
 > - Browser hydration check on `/splitter-test`: no hydration or console errors reported.
 > - Controlled and uncontrolled drag: working in Next.js.
 > - Open item: divider color is low-contrast on a dark background with the default light theme (styling, not behavior).
-> - Still to run: MUI 6, MUI 5.15, and React 18 combinations.
+> - MUI 6 and MUI 7 tested in the Next.js App Router app: verified.
+> - React 18.3.1 + MUI 5.15.21 in the Next.js App Router app: `npm install` has no ERESOLVE or peer warnings, `npm run build` passes, and drag works controlled and uncontrolled. Next.js 16 warns that React 18 support is deprecated and will be removed in Next.js 17.
 >
-> **Status correction:** Milestone 12.1 was previously marked complete. Only one fresh Vite app has been verified. The Next.js App Router app, React 18, and the MUI 5/6/7 matrix are still untested, so 12.1 is open.
+> **Status: 12.1 verified.** Next.js App Router testing covers MUI 6 and 7 (with React 19) and MUI 5.15 (with React 18), as recorded above.
 
 ### 12.1 Compatibility and fresh-project verification
 
