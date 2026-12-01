@@ -91,6 +91,8 @@ const ref = useRef<SplitterHandle>(null);
 
 Layouts are stored after mount under an orientation-specific key. Panel IDs, array lengths, size values, totals, and collapsed-state types are validated. Invalid JSON or blocked storage safely falls back to defaults.
 
+**Limitation:** `persistKey` applies only to uncontrolled splitters. When `sizes` is provided, the parent owns the layout, so nothing is written to or restored from `localStorage`. To persist a controlled layout, save the `onSizesChange` value yourself and pass the restored value back as `sizes`.
+
 ## Theming and Slots
 
 ```tsx
@@ -120,9 +122,9 @@ Slots: `root`, `panel`, `divider`, `handle`, and `collapseButton`.
 |---|---|---|---|
 | `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Layout direction. |
 | `sizes` | `Size[]` | — | Controlled panel sizes. |
-| `onSizesChange` | `(sizes: number[]) => void` | — | Called as sizes change. Values are percentages summing to 100. |
+| `onSizesChange` | `(sizes: `${number}%`[]) => void` | — | Called as sizes change. Values are percentage strings (for example `"61.2%"`) summing to 100, and can be passed back unchanged as `sizes`. |
 | `onResizeStart` | `() => void` | — | Called when resizing starts. |
-| `onResizeEnd` | `(sizes: number[]) => void` | — | Called when resizing ends. |
+| `onResizeEnd` | `(sizes: `${number}%`[]) => void` | — | Called when resizing ends. Values are percentage strings, like `onSizesChange`. |
 | `persistKey` | `string` | — | Opt-in layout persistence key. |
 | `handleHitArea` | `number` | `8` | Divider hit area in pixels. |
 | `keyboardStep` | `number` | `10` | Arrow-key step in pixels; Shift uses 5x. |

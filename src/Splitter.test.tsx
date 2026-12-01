@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { createRef, forwardRef } from 'react';
+import { createRef, forwardRef, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
@@ -371,6 +371,26 @@ describe('Splitter layout', () => {
     expect(onCollapsedChange).toHaveBeenCalledWith(false);
   });
 
+  it('does not create an update loop for stable controlled sizes', () => {
+    const onSizesChange = vi.fn();
+    const stableSizes: (number | `${number}%`)[] = ['40%', '60%'];
+    const { container, rerender } = render(
+      <Splitter sizes={stableSizes} onSizesChange={onSizesChange} persistKey="stable-loop-test">
+        <Splitter.Panel id="left">Left</Splitter.Panel>
+        <Splitter.Panel id="right">Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    rerender(
+      <Splitter sizes={[...stableSizes]} onSizesChange={onSizesChange} persistKey="stable-loop-test">
+        <Splitter.Panel id="left">Left</Splitter.Panel>
+        <Splitter.Panel id="right">Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['40', '60']);
+  });
+
   it('supports controlled sizes and emits percentage callbacks', () => {
     const onSizesChange = vi.fn();
     const { container, rerender } = render(
@@ -398,6 +418,36 @@ describe('Splitter layout', () => {
     fireEvent.pointerDown(divider, { pointerId: 21, button: 0, clientX: 450 });
     fireEvent.pointerMove(divider, { pointerId: 21, clientX: 550 });
     expect(onSizesChange).toHaveBeenCalled();
+  });
+
+  it('round-trips onSizesChange percentage strings back into controlled sizes', () => {
+    const emitted: string[][] = [];
+    const onSizesChange = vi.fn((next: `${number}%`[]) => emitted.push(next));
+    const Harness = () => {
+      const [sizes, setSizes] = useState<`${number}%`[]>(['50%', '50%']);
+      return (
+        <Splitter sizes={sizes} onSizesChange={(next) => { onSizesChange(next); setSizes(next); }}>
+          <Splitter.Panel id="left">Left</Splitter.Panel>
+          <Splitter.Panel id="right">Right</Splitter.Panel>
+        </Splitter>
+      );
+    };
+    const { container } = render(<Harness />);
+    const root = container.querySelector('[data-orientation]') as HTMLElement;
+    root.getBoundingClientRect = () => ({
+      width: 1000, height: 500, top: 0, left: 0, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}),
+    });
+    const divider = container.querySelector('[role="separator"]') as HTMLElement;
+    fireEvent.pointerDown(divider, { pointerId: 51, button: 0, clientX: 500 });
+    fireEvent.pointerMove(divider, { pointerId: 51, clientX: 600 });
+    fireEvent.pointerUp(divider, { pointerId: 51, clientX: 600 });
+
+    expect(emitted.length).toBeGreaterThan(0);
+    const last = emitted[emitted.length - 1];
+    expect(last.every((size) => /^\d+(\.\d+)?%$/.test(size))).toBe(true);
+    const rendered = getPanels(container).map((panel) => Number(panel.dataset.sizePercent));
+    expect(rendered[0]).toBeCloseTo(Number.parseFloat(last[0]), 2);
+    expect(rendered[1]).toBeCloseTo(Number.parseFloat(last[1]), 2);
   });
 
   it('exposes setSizes and reset through a forwarded ref and useSplitter context', () => {

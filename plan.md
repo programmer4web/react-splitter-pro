@@ -9,6 +9,15 @@
 
 ## v1.0.0 milestones
 
+> **12.1 results so far (Next.js 16.4.6, React 19.3.1, MUI 7.3.11, `react-splitter-pro` 0.1.1 tarball):**
+> - Production build (`npm run build`): passes; `/`, `/_not-found`, and `/splitter-test` prerender.
+> - Browser hydration check on `/splitter-test`: no hydration or console errors reported.
+> - Controlled and uncontrolled drag: working in Next.js.
+> - Open item: divider color is low-contrast on a dark background with the default light theme (styling, not behavior).
+> - Still to run: MUI 6, MUI 5.15, and React 18 combinations.
+>
+> **Status correction:** Milestone 12.1 was previously marked complete. Only one fresh Vite app has been verified. The Next.js App Router app, React 18, and the MUI 5/6/7 matrix are still untested, so 12.1 is open.
+
 ### 12.1 Compatibility and fresh-project verification
 
 Test the published package or a freshly packed tarball in isolated projects:
