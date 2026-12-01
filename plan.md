@@ -159,6 +159,15 @@ Done when CI covers critical browser, SSR, and consumer-package paths and test a
 
 ### 12.6 Documentation and packaging
 
+> **12.6 results:**
+> - README: slots row corrected (removed `handle`). Props, slots, accessibility, and persistence sections checked against 0.1.3.
+> - CHANGELOG: `0.1.3 (unreleased)` heading changed to `0.1.3`.
+> - Package contents (`npm run test:package`): 11 files (`CHANGELOG.md`, `LICENSE`, `README.md`, `package.json`, `dist/*`). No source or test files. Packed 43.3 kB, unpacked 149.7 kB.
+> - Bundle size (gzip, level 9): `dist/index.js` 4,475 bytes; `dist/index.esm.js` 4,511 bytes. Raw: 11,409 and 11,365 bytes. Excludes MUI and React peer dependencies.
+> - Supported browser matrix: Playwright runs Chromium only (desktop, plus touch emulation). Firefox and WebKit are not tested.
+>
+> **Status: 12.6 complete, with the Chromium-only browser limit documented.**
+
 - Finalize README and API tables.
 - Finalize Storybook demos and controls.
 - Add IDE-layout, controlled, nested, heavy-child, dark, RTL, and vertical stories.

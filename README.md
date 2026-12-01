@@ -129,7 +129,7 @@ Slots: `root`, `panel`, `divider`, and `collapseButton`. Collapsible panels rend
 | `handleHitArea` | `number` | `8` | Divider hit area in pixels. |
 | `keyboardStep` | `number` | `10` | Arrow-key step in pixels; Shift uses 5x. |
 | `disabled` | `boolean` | `false` | Disables pointer and keyboard resizing. |
-| `slots` | `SplitterSlots` | — | Custom root, panel, divider, handle, and collapse-button components. |
+| `slots` | `SplitterSlots` | — | Custom root, panel, divider, and collapse-button components. |
 | `slotProps` | `SplitterSlotProps` | — | Props passed to custom slots. |
 | `sx` | `SxProps<Theme>` | — | MUI system styles for the root. |
 

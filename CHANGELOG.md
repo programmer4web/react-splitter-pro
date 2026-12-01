@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.3 (unreleased)
+## 0.1.3
 
 - **Added:** collapse button for each collapsible panel, with `aria-expanded`, `aria-controls`, and a label. It is rendered only when the splitter has at least two panels.
 - **Added:** `collapseButton` slot, typed as `ButtonHTMLAttributes<HTMLButtonElement>` in `slotProps`.
