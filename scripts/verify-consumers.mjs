@@ -80,6 +80,14 @@ export function App() {
 `,
 );
 
-run('npm install', appDir);
-run('npx tsc --noEmit -p .', appDir);
-console.log(`Consumer check passed: ${appDir}`);
+try {
+  run('npm install', appDir);
+  run('npx tsc --noEmit -p .', appDir);
+} catch (error) {
+  // Keep the temp app on failure so the install and type-check output can be inspected.
+  console.error(`Consumer check failed. Temp app kept for inspection: ${appDir}`);
+  throw error;
+}
+
+rmSync(appDir, { recursive: true, force: true });
+console.log('Consumer check passed. Temp app removed.');

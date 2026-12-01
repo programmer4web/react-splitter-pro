@@ -143,7 +143,8 @@ Done when the public API is documented and semver-safe.
 > - Dark palette assertion skipped by maintainer decision. The dark keyboard resize test remains.
 > - Consumer install check (`npm run verify:consumers`) added to `.github/workflows/ci.yml`.
 >
-> **Status: 12.5 in progress.**
+> **Status: 12.5 complete.** Consumer install check runs in CI and passed on GitHub. The script removes its temp app after a successful run and keeps it on failure.
+
 
 - Unit tests for sizing and constraint math
 - Playwright horizontal/vertical pointer tests
