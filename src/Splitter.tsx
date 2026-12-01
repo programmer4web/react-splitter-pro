@@ -364,6 +364,7 @@ const SplitterBase = function Splitter(
     );
     const [containerSize, setContainerSize] = useState(0);
     const persistenceReadyRef = useRef(false);
+    const skipNextWriteRef = useRef(false);
 
     useEffect(() => {
       persistenceReadyRef.current = false;
@@ -376,10 +377,14 @@ const SplitterBase = function Splitter(
       const persisted = readPersistedLayout(`${persistKey}:${orientation}`, panelIds);
       if (persisted) {
         const restoredSizes = normalizeMixedSizes(panels, persisted.sizes, containerSize || 100, persisted.collapsed);
-        setSizesState((current) => arraysEqual(current, restoredSizes) ? current : restoredSizes);
         const restoredCollapsed = panels.map((panel, index) =>
           panel.props.collapsed ?? persisted.collapsed[index] ?? panel.props.defaultCollapsed ?? false,
         );
+        // The write effect runs in this same commit with the stale defaults; skip that one write.
+        if (!arraysEqual(sizes, restoredSizes) || !arraysEqual(collapsed, restoredCollapsed)) {
+          skipNextWriteRef.current = true;
+        }
+        setSizesState((current) => arraysEqual(current, restoredSizes) ? current : restoredSizes);
         setCollapsed((current) => arraysEqual(current, restoredCollapsed) ? current : restoredCollapsed);
       }
       persistenceReadyRef.current = true;
@@ -387,6 +392,10 @@ const SplitterBase = function Splitter(
 
     useEffect(() => {
       if (!persistKey || controlledSizes !== undefined || !persistenceReadyRef.current) return;
+      if (skipNextWriteRef.current) {
+        skipNextWriteRef.current = false;
+        return;
+      }
       writePersistedLayout(`${persistKey}:${orientation}`, {
         panelIds: panels.map((panel) => panel.props.id),
         sizes,

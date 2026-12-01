@@ -496,6 +496,24 @@ describe('Splitter layout', () => {
     }));
   });
 
+  it('keeps the saved layout in storage after mounting with it', () => {
+    window.localStorage.setItem('splitter-regression:horizontal', JSON.stringify({
+      panelIds: ['left', 'right'],
+      sizes: [35, 65],
+      collapsed: [false, false],
+    }));
+
+    render(
+      <Splitter persistKey="splitter-regression">
+        <Splitter.Panel id="left">Left</Splitter.Panel>
+        <Splitter.Panel id="right">Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    const stored = JSON.parse(window.localStorage.getItem('splitter-regression:horizontal') ?? '{}');
+    expect(stored.sizes).toEqual([35, 65]);
+  });
+
   it('ignores persisted layouts when panel IDs or counts changed', () => {
     window.localStorage.setItem('changed-layout', JSON.stringify({
       panelIds: ['old-left', 'right'],
