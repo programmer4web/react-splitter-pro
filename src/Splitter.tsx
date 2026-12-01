@@ -30,7 +30,7 @@ export interface SplitterProps extends HTMLAttributes<HTMLDivElement> {
   children?: ReactNode;
   /** Layout direction; horizontal places panels left-to-right. */
   orientation?: 'horizontal' | 'vertical';
-  /** Width of the divider hit area in pixels. Defaults to 16. */
+  /** Width of the divider hit area in pixels. Defaults to 8. */
   handleHitArea?: number;
   /** Disable pointer resizing. */
   disabled?: boolean;
@@ -119,7 +119,7 @@ const Splitter: SplitterComponent = Object.assign(
   function Splitter({
     children,
     orientation = 'horizontal',
-    handleHitArea = 16,
+    handleHitArea = 8,
     disabled = false,
     sx,
     className,

@@ -83,15 +83,15 @@ describe('Splitter layout', () => {
       width: 1000, height: 500, top: 0, left: 0, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}),
     });
     const divider = container.querySelector('[data-divider-index="0"]') as HTMLElement;
-    expect(divider).toHaveAttribute('data-hit-area', '16');
+    expect(divider).toHaveAttribute('data-hit-area', '8');
     expect(divider).toHaveAttribute('role', 'separator');
 
     fireEvent.pointerDown(divider, { pointerId: 7, button: 0, clientX: 300, clientY: 0 });
     fireEvent.pointerMove(divider, { pointerId: 7, clientX: 400, clientY: 0 });
 
     const movedSizes = getPanels(container).map((panel) => Number(panel.dataset.sizePercent));
-    expect(movedSizes[0]).toBeCloseTo(30 + (100 / 968) * 100);
-    expect(movedSizes[1]).toBeCloseTo(40 - (100 / 968) * 100);
+    expect(movedSizes[0]).toBeCloseTo(30 + (100 / 984) * 100);
+    expect(movedSizes[1]).toBeCloseTo(40 - (100 / 984) * 100);
     expect(movedSizes[2]).toBe(30);
     expect(root).toHaveAttribute('data-resizing', 'true');
     fireEvent.pointerUp(divider, { pointerId: 7 });
@@ -134,8 +134,8 @@ describe('Splitter layout', () => {
     fireEvent.pointerMove(divider, { pointerId: 11, clientY: 400 });
 
     const movedSizes = getPanels(container).map((panel) => Number(panel.dataset.sizePercent));
-    expect(movedSizes[0]).toBeCloseTo(40 + (80 / 784) * 100);
-    expect(movedSizes[1]).toBeCloseTo(60 - (80 / 784) * 100);
+    expect(movedSizes[0]).toBeCloseTo(40 + (80 / 792) * 100);
+    expect(movedSizes[1]).toBeCloseTo(60 - (80 / 792) * 100);
     expect(divider).toHaveAttribute('aria-orientation', 'horizontal');
   });
 
