@@ -1,6 +1,6 @@
 {
   "name": "react-splitter-pro",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "An accessible, MUI-native resizable panels component for React.",
   "main": "dist/index.js",
   "module": "dist/index.esm.js",
@@ -12,7 +12,12 @@
       "require": "./dist/index.js"
     }
   },
-  "files": ["dist", "README.md", "LICENSE", "CHANGELOG.md"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
   "sideEffects": false,
   "author": "Andrei-Constantin Alexandru",
   "repository": {
