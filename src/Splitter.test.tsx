@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import Splitter from './Splitter';
 
 // Vitest does not enable global hooks by default, so clean up explicitly.
@@ -148,6 +149,68 @@ describe('Splitter layout', () => {
     );
 
     expect(mixed).toContain('data-size-percent="50"');
+  });
+
+  it('resizes with arrow keys and exposes separator ARIA values', () => {
+    const { container } = render(
+      <Splitter keyboardStep={10}>
+        <Splitter.Panel id="left" defaultSize="30%" minSize="20%" maxSize="40%">Left</Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="70%" minSize="20%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+    const root = container.querySelector('[data-orientation]') as HTMLElement;
+    root.getBoundingClientRect = () => ({
+      width: 1000, height: 500, top: 0, left: 0, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}),
+    });
+    const divider = container.querySelector('[role="separator"]') as HTMLElement;
+
+    expect(divider).toHaveAttribute('tabindex', '0');
+    expect(divider).toHaveAttribute('aria-controls', 'left');
+    expect(divider).toHaveAttribute('aria-valuenow', '30');
+
+    fireEvent.keyDown(divider, { key: 'ArrowRight' });
+    expect(getPanels(container)[0].dataset.sizePercent).toBeCloseTo(31);
+
+    fireEvent.keyDown(divider, { key: 'ArrowLeft', shiftKey: true });
+    expect(getPanels(container)[0].dataset.sizePercent).toBeCloseTo(26);
+
+    fireEvent.keyDown(divider, { key: 'End' });
+    expect(getPanels(container)[0].dataset.sizePercent).toBeCloseTo(40);
+
+    fireEvent.keyDown(divider, { key: 'Home' });
+    expect(getPanels(container)[0].dataset.sizePercent).toBeCloseTo(20);
+  });
+
+  it('reverses horizontal arrow behavior in RTL theme direction', () => {
+    const theme = createTheme({ direction: 'rtl' });
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <Splitter keyboardStep={10}>
+          <Splitter.Panel id="left" defaultSize="40%">Left</Splitter.Panel>
+          <Splitter.Panel id="right" defaultSize="60%">Right</Splitter.Panel>
+        </Splitter>
+      </ThemeProvider>,
+    );
+    const root = container.querySelector('[data-orientation]') as HTMLElement;
+    root.getBoundingClientRect = () => ({
+      width: 1000, height: 500, top: 0, left: 0, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}),
+    });
+    const divider = container.querySelector('[role="separator"]') as HTMLElement;
+
+    fireEvent.keyDown(divider, { key: 'ArrowRight' });
+    expect(getPanels(container)[0].dataset.sizePercent).toBeCloseTo(39);
+  });
+
+  it('does not resize by keyboard when disabled', () => {
+    const { container } = render(
+      <Splitter disabled>
+        <Splitter.Panel id="left" defaultSize="40%">Left</Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="60%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+    const divider = container.querySelector('[role="separator"]') as HTMLElement;
+    fireEvent.keyDown(divider, { key: 'ArrowRight' });
+    expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['40', '60']);
   });
 
   it('does not resize when disabled', () => {

@@ -1,7 +1,13 @@
 import Box from '@mui/material/Box';
 import type { SxProps, Theme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import { Children, Fragment, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
-import type { HTMLAttributes, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import type {
+  HTMLAttributes,
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+} from 'react';
 
 /** A panel size can be expressed in pixels or as a percentage of the splitter. */
 export type Size = number | `${number}%`;
@@ -34,8 +40,10 @@ export interface SplitterProps extends HTMLAttributes<HTMLDivElement> {
   orientation?: 'horizontal' | 'vertical';
   /** Width of the divider hit area in pixels. Defaults to 8. */
   handleHitArea?: number;
-  /** Disable pointer resizing. */
+  /** Disable pointer and keyboard resizing. */
   disabled?: boolean;
+  /** Keyboard resize step in pixels. */
+  keyboardStep?: number;
   /** MUI system styles applied to the root. */
   sx?: SxProps<Theme>;
 }
@@ -188,6 +196,7 @@ const Splitter: SplitterComponent = Object.assign(
     children,
     orientation = 'horizontal',
     handleHitArea = 8,
+    keyboardStep = 10,
     disabled = false,
     sx,
     className,
@@ -203,6 +212,8 @@ const Splitter: SplitterComponent = Object.assign(
     const [sizes, setSizes] = useState<number[]>(() => resolvePanelSizes(panels));
     const [containerSize, setContainerSize] = useState(0);
     const [dragging, setDragging] = useState(false);
+    const [announcement, setAnnouncement] = useState('');
+    const theme = useTheme();
     const rootRef = useRef<HTMLDivElement>(null);
     const dragRef = useRef<ActiveDrag | null>(null);
     const initialContainerSizeRef = useRef(0);
@@ -285,6 +296,57 @@ const Splitter: SplitterComponent = Object.assign(
       setSizes(next);
     };
 
+    const resizeByKeyboard = (
+      index: number,
+      event: ReactKeyboardEvent<HTMLDivElement>,
+    ) => {
+      if (disabled) return;
+
+      const handledKeys = isHorizontal
+        ? ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+        : ['ArrowUp', 'ArrowDown', 'Home', 'End'];
+      if (!handledKeys.includes(event.key)) return;
+
+      event.preventDefault();
+      const rect = rootRef.current?.getBoundingClientRect();
+      const measured = containerSize || (rect ? (isHorizontal ? rect.width : rect.height) : 0);
+      if (measured <= 0) return;
+
+      const leftSize = sizes[index];
+      const leftPanel = panels[index].props;
+      const rightPanel = panels[index + 1].props;
+      const minimum = getConstraintPercentage(leftPanel.minSize, 0, measured);
+      const maximum = getConstraintPercentage(leftPanel.maxSize, 100, measured);
+      let delta = 0;
+
+      if (event.key === 'Home') {
+        delta = minimum - leftSize;
+      } else if (event.key === 'End') {
+        delta = maximum - leftSize;
+      } else {
+        const stepPixels = (Number.isFinite(keyboardStep) ? Math.max(1, keyboardStep) : 10) * (event.shiftKey ? 5 : 1);
+        const stepPercentage = (stepPixels / measured) * 100;
+        const positive = isHorizontal
+          ? (event.key === 'ArrowRight') !== (theme.direction === 'rtl')
+          : event.key === 'ArrowDown';
+        delta = positive ? stepPercentage : -stepPercentage;
+      }
+
+      const safeDelta = clampPairDelta(
+        delta,
+        leftSize,
+        sizes[index + 1],
+        leftPanel,
+        rightPanel,
+        measured,
+      );
+      const next = [...sizes];
+      next[index] += safeDelta;
+      next[index + 1] -= safeDelta;
+      setSizes(next);
+      setAnnouncement(`${leftPanel.id} ${Math.round(next[index])} percent`);
+    };
+
     const finishDrag = (event?: ReactPointerEvent<HTMLDivElement>) => {
       const drag = dragRef.current;
       if (!drag) return;
@@ -345,10 +407,16 @@ const Splitter: SplitterComponent = Object.assign(
                 key={`divider-${panel.props.id}-${panels[index + 1].props.id}`}
                 data-splitter-divider=""
                 role="separator"
+                tabIndex={disabled ? -1 : 0}
                 aria-orientation={isHorizontal ? 'vertical' : 'horizontal'}
+                aria-controls={panel.props.id}
+                aria-valuemin={getConstraintPercentage(panel.props.minSize, 0, containerSize || 100)}
+                aria-valuemax={getConstraintPercentage(panel.props.maxSize, 100, containerSize || 100)}
+                aria-valuenow={Math.round(sizes[index] * 100) / 100}
                 aria-label={`Resize ${panel.props.id} and ${panels[index + 1].props.id}`}
                 data-divider-index={index}
                 data-hit-area={hitArea}
+                onKeyDown={(event) => resizeByKeyboard(index, event)}
                 onPointerDown={(event) => startDrag(index, event)}
                 onPointerMove={moveDrag}
                 onPointerUp={finishDrag}
@@ -379,11 +447,31 @@ const Splitter: SplitterComponent = Object.assign(
                   '&:hover': { bgcolor: 'primary.light' },
                   '&:hover::after': { bgcolor: 'primary.dark' },
                   '&:active': { bgcolor: 'primary.main' },
+                  '&:focus-visible': {
+                    outline: `2px solid ${theme.palette.primary.main}`,
+                    outlineOffset: 2,
+                  },
                 }}
               />
             )}
           </Fragment>
         ))}
+        <Box
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          sx={{
+            position: 'absolute',
+            width: 1,
+            height: 1,
+            overflow: 'hidden',
+            clip: 'rect(0 0 0 0)',
+            clipPath: 'inset(50%)',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {announcement}
+        </Box>
       </Box>
     );
   },
