@@ -75,6 +75,8 @@ export interface SplitterProps extends HTMLAttributes<HTMLDivElement> {
   onResizeStart?: () => void;
   /** Called when a resize ends. */
   onResizeEnd?: (sizes: number[]) => void;
+  /** localStorage key used to persist sizes and collapsed state. */
+  persistKey?: string;
   /** MUI system styles applied to the root. */
   sx?: SxProps<Theme>;
 }
@@ -182,6 +184,40 @@ function normalizeMixedSizes(
   return effective;
 }
 
+interface PersistedLayout {
+  panelIds: string[];
+  sizes: number[];
+  collapsed: boolean[];
+}
+
+function readPersistedLayout(key: string, panelIds: string[]): PersistedLayout | null {
+  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Partial<PersistedLayout>;
+    if (!Array.isArray(value.panelIds) || !Array.isArray(value.sizes) || !Array.isArray(value.collapsed)) return null;
+    if (value.panelIds.length !== panelIds.length || value.sizes.length !== panelIds.length || value.collapsed.length !== panelIds.length) return null;
+    if (value.panelIds.some((id, index) => id !== panelIds[index])) return null;
+    if (!value.sizes.every((size) => typeof size === 'number' && Number.isFinite(size) && size >= 0 && size <= 100)) return null;
+    if (!value.collapsed.every((state) => typeof state === 'boolean')) return null;
+    const total = value.sizes.reduce((sum, size) => sum + size, 0);
+    if (total <= 0 || Math.abs(total - 100) > 0.01) return null;
+    return value as PersistedLayout;
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedLayout(key: string, layout: PersistedLayout): void {
+  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(layout));
+  } catch {
+    // Storage can be unavailable in private or sandboxed browser contexts.
+  }
+}
+
 interface ActiveDrag {
   dividerIndex: number;
   pointerId: number;
@@ -248,6 +284,7 @@ const SplitterBase = function Splitter({
     onSizesChange,
     onResizeStart,
     onResizeEnd,
+    persistKey,
     disabled = false,
     sx,
     className,
@@ -265,6 +302,34 @@ const SplitterBase = function Splitter({
       panels.map((panel) => panel.props.collapsed ?? panel.props.defaultCollapsed ?? false),
     );
     const [containerSize, setContainerSize] = useState(0);
+    const persistenceReadyRef = useRef(false);
+
+    useEffect(() => {
+      persistenceReadyRef.current = false;
+      if (!persistKey || controlledSizes !== undefined) {
+        persistenceReadyRef.current = true;
+        return;
+      }
+
+      const panelIds = panels.map((panel) => panel.props.id);
+      const persisted = readPersistedLayout(persistKey, panelIds);
+      if (persisted) {
+        setSizesState(normalizeMixedSizes(panels, persisted.sizes, containerSize || 100, persisted.collapsed));
+        setCollapsed(panels.map((panel, index) =>
+          panel.props.collapsed ?? persisted.collapsed[index] ?? panel.props.defaultCollapsed ?? false,
+        ));
+      }
+      persistenceReadyRef.current = true;
+    }, [persistKey, panels, controlledSizes]);
+
+    useEffect(() => {
+      if (!persistKey || controlledSizes !== undefined || !persistenceReadyRef.current) return;
+      writePersistedLayout(persistKey, {
+        panelIds: panels.map((panel) => panel.props.id),
+        sizes,
+        collapsed,
+      });
+    }, [persistKey, panels, sizes, collapsed, controlledSizes]);
 
     const setSizes = (
       next: number[] | ((current: number[]) => number[]),

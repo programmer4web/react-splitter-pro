@@ -312,6 +312,58 @@ describe('Splitter layout', () => {
     render(<Splitter><ContextProbe /></Splitter>);
   });
 
+  it('persists and validates layouts after hydration', () => {
+    window.localStorage.setItem('splitter-test', JSON.stringify({
+      panelIds: ['left', 'right'],
+      sizes: [35, 65],
+      collapsed: [false, false],
+    }));
+
+    const { container } = render(
+      <Splitter persistKey="splitter-test">
+        <Splitter.Panel id="left">Left</Splitter.Panel>
+        <Splitter.Panel id="right">Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['35', '65']);
+
+    window.localStorage.setItem('splitter-test', JSON.stringify({
+      panelIds: ['changed', 'right'],
+      sizes: [30, 70],
+      collapsed: [false, false],
+    }));
+  });
+
+  it('ignores persisted layouts when panel IDs or counts changed', () => {
+    window.localStorage.setItem('changed-layout', JSON.stringify({
+      panelIds: ['old-left', 'right'],
+      sizes: [35, 65],
+      collapsed: [false, false],
+    }));
+
+    const { container } = render(
+      <Splitter persistKey="changed-layout">
+        <Splitter.Panel id="left">Left</Splitter.Panel>
+        <Splitter.Panel id="right">Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['50', '50']);
+  });
+
+  it('ignores malformed persisted layouts', () => {
+    window.localStorage.setItem('bad-layout', '{bad json');
+    const { container } = render(
+      <Splitter persistKey="bad-layout">
+        <Splitter.Panel id="left">Left</Splitter.Panel>
+        <Splitter.Panel id="right">Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['50', '50']);
+  });
+
   it('does not resize by keyboard when disabled', () => {
     const { container } = render(
       <Splitter disabled>
