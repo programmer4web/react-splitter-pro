@@ -78,6 +78,7 @@ createRoot(document.getElementById('root')!).render(
             </Splitter.Panel>
           </Splitter>
         </section>
+
         <section id="scroll-e2e" style={{ width: 800, height: 300, marginTop: 24 }}>
           <Splitter>
             <Splitter.Panel id="scroll-left" defaultSize="40%" minSize="20%">

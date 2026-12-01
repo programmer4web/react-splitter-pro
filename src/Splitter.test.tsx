@@ -3,7 +3,7 @@ import { createRef, forwardRef, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
-import type { HTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, HTMLAttributes } from 'react';
 import Splitter, { useSplitter } from './Splitter';
 import type { SplitterHandle } from './Splitter';
 
@@ -571,6 +571,45 @@ describe('Splitter layout', () => {
     expect(screen.getAllByTestId('custom-panel')).toHaveLength(2);
     expect(screen.getByTestId('custom-divider')).toBeInTheDocument();
     expect(container.querySelector('[data-orientation]')).toBeInTheDocument();
+  });
+
+  it('renders a collapse button only for collapsible panels and toggles it', () => {
+    const { container } = render(
+      <Splitter>
+        <Splitter.Panel id="left" defaultSize="40%" collapsible>Left</Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="60%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    expect(screen.getAllByRole('button', { name: /collapse|expand/i })).toHaveLength(1);
+    const button = screen.getByRole('button', { name: 'Collapse left' });
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(button).toHaveAttribute('aria-controls', 'left');
+
+    fireEvent.click(button);
+
+    expect(getPanels(container)[0].dataset.collapsed).toBe('true');
+    expect(screen.getByRole('button', { name: 'Expand left' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('uses the collapseButton slot when provided', () => {
+    const CollapseSlot = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>((props, ref) => (
+      <button ref={ref} data-testid="custom-collapse" {...props} />
+    ));
+
+    render(
+      <Splitter
+        slots={{ collapseButton: CollapseSlot }}
+        slotProps={{ collapseButton: { className: 'custom-collapse' } }}
+      >
+        <Splitter.Panel id="left" defaultSize="40%" collapsible>Left</Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="60%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    const button = screen.getByTestId('custom-collapse');
+    expect(button).toHaveClass('custom-collapse');
+    expect(button).toHaveAttribute('type', 'button');
   });
 
   it('does not resize by keyboard when disabled', () => {

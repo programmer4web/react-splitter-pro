@@ -114,7 +114,7 @@ const theme = createTheme({
 </ThemeProvider>
 ```
 
-Slots: `root`, `panel`, `divider`, `handle`, and `collapseButton`.
+Slots: `root`, `panel`, `divider`, and `collapseButton`. Collapsible panels render a collapse button with `aria-expanded` and `aria-controls`.
 
 ## Splitter Props
 

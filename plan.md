@@ -17,6 +17,8 @@
 > - MUI 6 and MUI 7 tested in the Next.js App Router app: verified.
 > - React 18.3.1 + MUI 5.15.21 in the Next.js App Router app: `npm install` has no ERESOLVE or peer warnings, `npm run build` passes, and drag works controlled and uncontrolled. Next.js 16 warns that React 18 support is deprecated and will be removed in Next.js 17.
 >
+> - Collapse to zero verified in Next.js (manual browser check).
+>
 > **Status: 12.1 verified.** Next.js App Router testing covers MUI 6 and 7 (with React 19) and MUI 5.15 (with React 18), as recorded above.
 
 ### 12.1 Compatibility and fresh-project verification
@@ -73,6 +75,7 @@ Done when the layout remains usable or one documented fallback applies, both ori
 > - Separator ARIA semantics for horizontal and vertical dividers: passes.
 > - Shift+Arrow moves about five times farther than Arrow: passes (checked to a whole percentage point).
 > - Enter toggles collapse and restores the previous size: passes.
+- Collapse button activated with the keyboard (focus, Enter): `data-collapsed="true"` and `aria-expanded="false"` set correctly. Test: `collapses a panel with the keyboard using the collapse button` in `e2e/splitter.spec.ts`: passes.
 > - Vertical dividers respond to Up/Down, not Left/Right: passes.
 > - RTL reverses horizontal arrow direction: passes.
 > - Focused divider shows a visible outline: passes.
@@ -99,7 +102,7 @@ Done when the accessibility checklist passes and a manual VoiceOver or NVDA pass
 - Review controlled/uncontrolled state and size callback values.
 - Review deprecations and accidental exports.
 - Decision: `PanelSize` is kept as a `@deprecated` alias of `Size`, verified in `dist/Splitter.d.ts`. It will be removed in a release before v1.0.0.
-- Known for docs: `onSizesChange`/`onResizeEnd` emit `` `${number}%`[] `` while `sizes`/`setSizes` accept `Size[]` (intentional round trip). `SplitterProps` extends `HTMLAttributes<HTMLDivElement>`. `SplitterSlotProps` uses `Record<string, unknown>` and should be tightened before 1.0.0.
+- Known for docs: `onSizesChange`/`onResizeEnd` emit `` `${number}%`[] `` while `sizes`/`setSizes` accept `Size[]` (intentional round trip). `SplitterProps` extends `HTMLAttributes<HTMLDivElement>`. `SplitterSlotProps` is now typed per slot (0.1.3). The `collapseButton` slot renders for collapsible panels when there are at least two panels.
 - Test declarations in fresh Vite and Next.js TypeScript projects.
 
 Public API (v0.1.2):
@@ -114,8 +117,8 @@ Public API (v0.1.2):
 | `SplitterPanelProps` | type | Stable | Per-panel sizing, collapse, and callback props. |
 | `SplitterProps` | type | Stable | Extends `HTMLAttributes<HTMLDivElement>`, so DOM props are part of the API. |
 | `SplitterHandle` | type | Stable | `setSizes`, `collapse`, `expand`, `reset`. `reset` takes no arguments. |
-| `SplitterSlots` | type | Stable | Slot component overrides. |
-| `SplitterSlotProps` | type | Review before 1.0.0 | `Record<string, unknown>` is loose. Tightening after 1.0.0 is breaking. |
+| `SplitterSlots` | type | Stable | Component overrides for `root`, `panel`, `divider`, and `collapseButton`. |
+| `SplitterSlotProps` | type | Stable (0.1.3) | Per slot: `HTMLAttributes<HTMLDivElement>` for `root`, `panel`, `divider`; `ButtonHTMLAttributes<HTMLButtonElement>` for `collapseButton`. `sx` is not supported. Replaces the earlier `Record<string, unknown>`. |
 | `SplitterClassKey` | type | Stable | From `themeAugmentation.ts`. |
 | `MuiSplitterComponentsOverrides` | type | Stable | Generic over `Theme`. From `themeAugmentation.ts`. |
 

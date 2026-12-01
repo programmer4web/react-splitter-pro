@@ -39,3 +39,19 @@ test('resizes vertically with the mouse and with keyboard', async ({ page }) => 
   await page.keyboard.press('Home');
   await expect(divider).toHaveAttribute('aria-valuenow', '20');
 });
+
+test('collapses a panel with the keyboard using the collapse button', async ({ page }) => {
+  await page.goto('/');
+  const section = page.locator('#collapse-e2e');
+  await section.scrollIntoViewIfNeeded();
+  const button = section.getByRole('button', { name: 'Collapse collapse-left' });
+  const panel = section.locator('#collapse-left');
+
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await button.focus();
+  await page.keyboard.press('Enter');
+
+  await expect(panel).toHaveAttribute('data-collapsed', 'true');
+  await expect(section.getByRole('button', { name: 'Expand collapse-left' })).toHaveAttribute('aria-expanded', 'false');
+});
+

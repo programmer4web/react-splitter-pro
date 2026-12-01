@@ -20,6 +20,7 @@ import type {
   ElementType,
   ForwardedRef,
   HTMLAttributes,
+  ButtonHTMLAttributes,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
   ReactNode,
@@ -66,16 +67,15 @@ export interface SplitterSlots {
   root?: ElementType;
   panel?: ElementType;
   divider?: ElementType;
-  handle?: ElementType;
   collapseButton?: ElementType;
 }
 
+/** Extra DOM attributes passed to each rendered slot. `sx` is not supported here. */
 export interface SplitterSlotProps {
-  root?: Record<string, unknown>;
-  panel?: Record<string, unknown>;
-  divider?: Record<string, unknown>;
-  handle?: Record<string, unknown>;
-  collapseButton?: Record<string, unknown>;
+  root?: HTMLAttributes<HTMLDivElement>;
+  panel?: HTMLAttributes<HTMLDivElement>;
+  divider?: HTMLAttributes<HTMLDivElement>;
+  collapseButton?: ButtonHTMLAttributes<HTMLButtonElement>;
 }
 
 export interface SplitterProps extends HTMLAttributes<HTMLDivElement> {
@@ -346,7 +346,7 @@ const SplitterBase = function Splitter(
     const RootSlot = slots.root ?? Box;
     const PanelSlot = slots.panel ?? Box;
     const DividerSlot = slots.divider ?? Box;
-    const HandleSlot = slots.handle ?? Box;
+    const CollapseButtonSlot = slots.collapseButton ?? 'button';
     const panels = Children.toArray(children).filter(
       (child): child is React.ReactElement<SplitterPanelProps> =>
         isValidElement<SplitterPanelProps>(child) && child.type === SplitterPanel,
@@ -581,14 +581,8 @@ const SplitterBase = function Splitter(
       setAnnouncement(`${leftPanel.id} ${Math.round(next[index])} percent`);
     };
 
-    const toggleCollapsed = (index: number) => {
+    const applyCollapse = (targetIndex: number, neighborIndex: number) => {
       if (disabled) return;
-      const primary = panels[index].props;
-      const secondary = panels[index + 1].props;
-      if (!primary.collapsible && !secondary.collapsible) return;
-
-      const targetIndex = primary.collapsible ? index : index + 1;
-      const neighborIndex = targetIndex === index ? index + 1 : index;
       const target = panels[targetIndex].props;
       const isCollapsed = target.collapsed ?? collapsed[targetIndex];
 
@@ -625,6 +619,17 @@ const SplitterBase = function Splitter(
       });
       target.onCollapsedChange?.(!isCollapsed);
       setAnnouncement(`${target.id} ${isCollapsed ? 'expanded' : 'collapsed'}`);
+    };
+
+    const toggleCollapsed = (index: number) => {
+      if (disabled) return;
+      const primary = panels[index].props;
+      const secondary = panels[index + 1].props;
+      if (!primary.collapsible && !secondary.collapsible) return;
+
+      const targetIndex = primary.collapsible ? index : index + 1;
+      const neighborIndex = targetIndex === index ? index + 1 : index;
+      applyCollapse(targetIndex, neighborIndex);
     };
 
     const finishDrag = (event?: ReactPointerEvent<HTMLDivElement>) => {
@@ -712,7 +717,7 @@ const SplitterBase = function Splitter(
         data-orientation={orientation}
         data-resizing={dragging ? 'true' : undefined}
         dir={theme.direction === 'rtl' ? 'rtl' : 'ltr'}
-        {...(slotProps.root as object)}
+        {...slotProps.root}
         onPointerMove={moveDrag}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
@@ -742,7 +747,7 @@ const SplitterBase = function Splitter(
               data-size-percent={sizes[index]}
               data-collapsed={collapsed[index] ? 'true' : 'false'}
               style={{ flex: `${sizes[index]} 1 0px` }}
-              {...(slotProps.panel as object)}
+              {...slotProps.panel}
               sx={[{
                 boxSizing: 'border-box',
                 minWidth: 0,
@@ -754,6 +759,21 @@ const SplitterBase = function Splitter(
                 '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
               }, ...(Array.isArray(panel.props.sx) ? panel.props.sx : panel.props.sx ? [panel.props.sx] : [])]}
             >
+              {panel.props.collapsible && panels.length > 1 && (
+                <CollapseButtonSlot
+                  type="button"
+                  data-splitter-collapse=""
+                  {...slotProps.collapseButton}
+                  aria-label={`${collapsed[index] ? 'Expand' : 'Collapse'} ${panel.props.id}`}
+                  aria-expanded={!collapsed[index]}
+                  aria-controls={panel.props.id}
+                  disabled={disabled}
+                  onClick={() => applyCollapse(index, index < panels.length - 1 ? index + 1 : index - 1)}
+                  style={{ display: 'block', marginLeft: 'auto' }}
+                >
+                  {collapsed[index] ? '+' : '−'}
+                </CollapseButtonSlot>
+              )}
               <MemoizedPanel>{panel.props.children}</MemoizedPanel>
             </PanelSlot>
             {index < panels.length - 1 && (
@@ -780,7 +800,7 @@ const SplitterBase = function Splitter(
                 onPointerUp={finishDrag}
                 onPointerCancel={finishDrag}
                 onLostPointerCapture={() => finishDrag()}
-                {...(slotProps.divider as object)}
+                {...slotProps.divider}
                 sx={{
                   flex: `0 0 ${hitArea}px`,
                   flexShrink: 0,
@@ -827,7 +847,6 @@ const SplitterBase = function Splitter(
                     outlineOffset: 2,
                   },
                 }}
-                {...(slotProps.handle as object)}
               />
             )}
           </Fragment>

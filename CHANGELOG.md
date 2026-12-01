@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3 (unreleased)
+
+- **Added:** collapse button for each collapsible panel, with `aria-expanded`, `aria-controls`, and a label. It is rendered only when the splitter has at least two panels.
+- **Added:** `collapseButton` slot, typed as `ButtonHTMLAttributes<HTMLButtonElement>` in `slotProps`.
+- **Breaking:** `SplitterSlots` no longer accepts `handle`. It was never rendered.
+- **Breaking:** `SplitterSlotProps` is typed per slot as `HTMLAttributes<HTMLDivElement>` for `root`, `panel`, and `divider`. The previous `Record<string, unknown>` accepted any key. `sx` is not supported in `slotProps`.
+- `slotProps` are now type-checked without `as object` casts.
+
 ## 0.1.1
 
 - Added npm package metadata: keywords, repository, bugs, homepage, package scripts, and changelog
