@@ -1,21 +1,23 @@
 import Box from '@mui/material/Box';
 import type { SxProps, Theme } from '@mui/material/styles';
-import { Children, Fragment, isValidElement, useRef, useState } from 'react';
+import { Children, Fragment, isValidElement, useEffect, useMemo, useRef, useState } from 'react';
 import type { HTMLAttributes, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 
-/** Percentage size used for a panel's initial static layout. */
-export type PanelSize = `${number}%`;
+/** A panel size can be expressed in pixels or as a percentage of the splitter. */
+export type Size = number | `${number}%`;
+/** Backwards-compatible alias for percentage-only panel sizes. */
+export type PanelSize = Size;
 
 /** Props for an individual splitter panel. */
 export interface SplitterPanelProps {
   /** Stable panel identifier. */
   id: string;
   /** Initial panel size as a percentage. Unspecified panels share remaining space. */
-  defaultSize?: PanelSize;
-  /** Minimum panel size as a percentage. */
-  minSize?: PanelSize;
-  /** Maximum panel size as a percentage. */
-  maxSize?: PanelSize;
+  defaultSize?: Size;
+  /** Minimum panel size in pixels or as a percentage. */
+  minSize?: Size;
+  /** Maximum panel size in pixels or as a percentage. */
+  maxSize?: Size;
   /** Panel content. */
   children?: ReactNode;
   /** MUI system styles applied to the panel. */
@@ -52,15 +54,37 @@ function SplitterPanel({ id, children, className, sx }: SplitterPanelProps) {
   );
 }
 
-function getPanelSize(value: unknown): number | undefined {
+function getPercentageSize(value: unknown): number | undefined {
   if (typeof value !== 'string' || !/^\d+(?:\.\d+)?%$/.test(value)) return undefined;
   const size = Number.parseFloat(value);
   return Number.isFinite(size) && size >= 0 ? size : undefined;
 }
 
-/** Allocate panel percentages without reading browser layout, so SSR matches hydration. */
-function resolvePanelSizes(panels: React.ReactElement<SplitterPanelProps>[]): number[] {
-  const requested = panels.map((panel) => getPanelSize(panel.props.defaultSize));
+function sizeToPixels(value: Size | undefined, containerSize: number): number | undefined {
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : undefined;
+  const percentage = getPercentageSize(value);
+  return percentage === undefined ? undefined : (percentage / 100) * containerSize;
+}
+
+function sizeToPercentage(value: Size | undefined, containerSize: number): number | undefined {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value >= 0 && containerSize > 0
+      ? (value / containerSize) * 100
+      : undefined;
+  }
+  return getPercentageSize(value);
+}
+
+/** Allocate panel percentages from mixed pixel/percentage sizes. Container-aware after mount. */
+function resolvePanelSizes(
+  panels: React.ReactElement<SplitterPanelProps>[],
+  containerSize = 0,
+): number[] {
+  const requested = panels.map((panel) =>
+    containerSize > 0
+      ? sizeToPercentage(panel.props.defaultSize, containerSize)
+      : getPercentageSize(panel.props.defaultSize),
+  );
   const definedTotal = requested.reduce<number>((total, size) => total + (size ?? 0), 0);
   const undefinedCount = requested.filter((size) => size === undefined).length;
 
@@ -74,6 +98,49 @@ function resolvePanelSizes(panels: React.ReactElement<SplitterPanelProps>[]): nu
   return requested.map((size) => size ?? share);
 }
 
+function normalizeMixedSizes(
+  panels: React.ReactElement<SplitterPanelProps>[],
+  currentSizes: number[],
+  containerSize: number,
+): number[] {
+  let minimums = panels.map((panel) =>
+    getConstraintPercentage(panel.props.minSize, 0, containerSize),
+  );
+  let maximums = panels.map((panel) =>
+    getConstraintPercentage(panel.props.maxSize, 100, containerSize),
+  );
+
+  const minimumTotal = minimums.reduce((total, value) => total + value, 0);
+  if (minimumTotal > 100) {
+    minimums = minimums.map((value) => (value / minimumTotal) * 100);
+  }
+
+  const effective = currentSizes.map((size, index) => {
+    const minimum = minimums[index];
+    const maximum = Math.max(minimum, maximums[index]);
+    return Math.min(maximum, Math.max(minimum, size));
+  });
+
+  let remaining = 100 - effective.reduce((total, value) => total + value, 0);
+  if (Math.abs(remaining) < 0.0001) return effective;
+
+  const capacity = effective.map((size, index) => {
+    const minimum = minimums[index];
+    const maximum = Math.max(minimum, maximums[index]);
+    return remaining > 0 ? maximum - size : size - minimum;
+  });
+  const capacityTotal = capacity.reduce((total, value) => total + Math.max(0, value), 0);
+
+  if (capacityTotal > 0) {
+    for (let index = 0; index < effective.length; index += 1) {
+      const share = (Math.max(0, capacity[index]) / capacityTotal) * remaining;
+      effective[index] += share;
+    }
+  }
+
+  return effective;
+}
+
 interface ActiveDrag {
   dividerIndex: number;
   pointerId: number;
@@ -83,25 +150,26 @@ interface ActiveDrag {
   captureTarget: HTMLDivElement;
 }
 
-function getConstraint(value: unknown, fallback: number): number {
-  return getPanelSize(value) ?? fallback;
+function getConstraintPercentage(value: Size | undefined, fallback: number, containerSize: number): number {
+  return sizeToPercentage(value, containerSize) ?? fallback;
 }
 
-/** Clamp a divider movement so neither adjacent panel violates its percentage bounds. */
+/** Clamp a divider movement against percentage and pixel constraints. */
 function clampPairDelta(
   requested: number,
   leftSize: number,
   rightSize: number,
   leftPanel: SplitterPanelProps,
   rightPanel: SplitterPanelProps,
+  containerSize: number,
 ): number {
   const minDelta = Math.max(
-    getConstraint(leftPanel.minSize, 0) - leftSize,
-    rightSize - getConstraint(rightPanel.maxSize, 100),
+    getConstraintPercentage(leftPanel.minSize, 0, containerSize) - leftSize,
+    rightSize - getConstraintPercentage(rightPanel.maxSize, 100, containerSize),
   );
   const maxDelta = Math.min(
-    getConstraint(leftPanel.maxSize, 100) - leftSize,
-    rightSize - getConstraint(rightPanel.minSize, 0),
+    getConstraintPercentage(leftPanel.maxSize, 100, containerSize) - leftSize,
+    rightSize - getConstraintPercentage(rightPanel.minSize, 0, containerSize),
   );
   if (minDelta > maxDelta) return 0;
   return Math.min(maxDelta, Math.max(minDelta, requested));
@@ -125,16 +193,51 @@ const Splitter: SplitterComponent = Object.assign(
     className,
     ...other
   }: SplitterProps) {
-    const panels = Children.toArray(children).filter(
-      (child): child is React.ReactElement<SplitterPanelProps> =>
-        isValidElement<SplitterPanelProps>(child) && child.type === SplitterPanel,
+    const panels = useMemo(
+      () => Children.toArray(children).filter(
+        (child): child is React.ReactElement<SplitterPanelProps> =>
+          isValidElement<SplitterPanelProps>(child) && child.type === SplitterPanel,
+      ),
+      [children],
     );
     const [sizes, setSizes] = useState<number[]>(() => resolvePanelSizes(panels));
+    const [containerSize, setContainerSize] = useState(0);
     const [dragging, setDragging] = useState(false);
     const rootRef = useRef<HTMLDivElement>(null);
     const dragRef = useRef<ActiveDrag | null>(null);
+    const initialContainerSizeRef = useRef(0);
     const isHorizontal = orientation === 'horizontal';
     const hitArea = Number.isFinite(handleHitArea) ? Math.max(1, handleHitArea) : 8;
+
+    useEffect(() => {
+      const root = rootRef.current;
+      if (!root || typeof ResizeObserver === 'undefined') return;
+
+      const update = (width: number, height: number) => {
+        const dividerSpace = Math.max(0, panels.length - 1) * hitArea;
+        const measured = Math.max(0, (isHorizontal ? width : height) - dividerSpace);
+        if (measured <= 0) return;
+        setContainerSize(measured);
+        setSizes((current) => {
+          const base = initialContainerSizeRef.current === 0
+            ? resolvePanelSizes(panels, measured)
+            : current;
+          initialContainerSizeRef.current = measured;
+          return normalizeMixedSizes(panels, base, measured);
+        });
+      };
+
+      const rect = root.getBoundingClientRect();
+      update(rect.width, rect.height);
+
+      const observer = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        update(entry.contentRect.width, entry.contentRect.height);
+      });
+      observer.observe(root);
+      return () => observer.disconnect();
+    }, [hitArea, isHorizontal, panels]);
 
     const startDrag = (index: number, event: ReactPointerEvent<HTMLDivElement>) => {
       if (disabled || event.button > 0 || !rootRef.current) return;
@@ -174,6 +277,7 @@ const Splitter: SplitterComponent = Object.assign(
         drag.startSizes[index + 1],
         panels[index].props,
         panels[index + 1].props,
+        drag.containerSize,
       );
       const next = [...drag.startSizes];
       next[index] += delta;

@@ -139,6 +139,17 @@ describe('Splitter layout', () => {
     expect(divider).toHaveAttribute('aria-orientation', 'horizontal');
   });
 
+  it('converts pixel defaults and constraints into container percentages', () => {
+    const mixed = renderToString(
+      <Splitter>
+        <Splitter.Panel id="left" defaultSize={200} minSize={100} maxSize={300}>Left</Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="50%" minSize={150}>Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    expect(mixed).toContain('data-size-percent="50"');
+  });
+
   it('does not resize when disabled', () => {
     const { container } = render(
       <Splitter disabled>
