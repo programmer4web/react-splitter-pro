@@ -69,6 +69,19 @@ Done when the layout remains usable or one documented fallback applies, both ori
 
 ### 12.3 Accessibility audit
 
+> **12.3 automated results (Playwright 22/22 in `e2e/accessibility.spec.ts` and the other specs, Vitest 31/31):**
+> - Separator ARIA semantics for horizontal and vertical dividers: passes.
+> - Shift+Arrow moves about five times farther than Arrow: passes (checked to a whole percentage point).
+> - Enter toggles collapse and restores the previous size: passes.
+> - Vertical dividers respond to Up/Down, not Left/Right: passes.
+> - RTL reverses horizontal arrow direction: passes.
+> - Focused divider shows a visible outline: passes.
+> - Focus ring meets the 3:1 contrast ratio against its background: passes. A negative test (white outline on white) confirms the check can fail.
+> - Home/End limits: covered in `e2e/responsive.spec.ts`.
+>
+> **Status: automated checks pass. Open: manual VoiceOver or NVDA pass, to be recorded by the maintainer.**
+
+
 - WAI-ARIA Window Splitter semantics
 - Keyboard-only operation
 - Focus ring and contrast

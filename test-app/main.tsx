@@ -117,6 +117,28 @@ createRoot(document.getElementById('root')!).render(
             </Splitter.Panel>
           </Splitter>
         </section>
+        <section id="collapse-e2e" style={{ width: 800, height: 300, marginTop: 24 }}>
+          <Splitter>
+            <Splitter.Panel id="collapse-left" defaultSize="40%" minSize="20%" collapsible>
+              <Box sx={{ p: 2 }}>Collapsible left</Box>
+            </Splitter.Panel>
+            <Splitter.Panel id="collapse-right" defaultSize="60%" minSize="20%">
+              <Box sx={{ p: 2 }}>Collapse right</Box>
+            </Splitter.Panel>
+          </Splitter>
+        </section>
+        <ThemeProvider theme={createTheme({ direction: 'rtl' })}>
+          <section id="rtl-e2e" dir="rtl" style={{ width: 800, height: 300, marginTop: 24 }}>
+            <Splitter>
+              <Splitter.Panel id="rtl-left" defaultSize="40%" minSize="20%">
+                <Box sx={{ p: 2 }}>RTL left</Box>
+              </Splitter.Panel>
+              <Splitter.Panel id="rtl-right" defaultSize="60%" minSize="20%">
+                <Box sx={{ p: 2 }}>RTL right</Box>
+              </Splitter.Panel>
+            </Splitter>
+          </section>
+        </ThemeProvider>
       </main>
     </ThemeProvider>
   </React.StrictMode>,
