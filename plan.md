@@ -140,10 +140,10 @@ Done when the public API is documented and semver-safe.
 > - Typecheck and package-content checks (`npm run typecheck`, `npm run test:package`) added to `.github/workflows/ci.yml`.
 > - Opt-in `npm run verify:consumers` (`scripts/verify-consumers.mjs`) packs the library into a temp app, installs it with React 19 and MUI 7, and type-checks a sample. It does not run `vite build`, `next build`, or a browser. Run it before an RC or stable release. Passes.
 > - Dark-mode keyboard resize browser test added in `e2e/accessibility.spec.ts` (section `#dark-e2e` in `test-app/main.tsx`): passes. Full Playwright suite 24/24.
-> - Dark palette assertion skipped by maintainer decision. The dark keyboard resize test remains.
+> - Dark palette test added: the divider border color differs between the light and dark sections (`e2e/accessibility.spec.ts`), passing.
 > - Consumer install check (`npm run verify:consumers`) added to `.github/workflows/ci.yml`.
 >
-> **Status: 12.5 complete.** Consumer install check runs in CI and passed on GitHub. The script removes its temp app after a successful run and keeps it on failure.
+> **Status: 12.5 complete.** Consumer install check runs in CI and passed on GitHub. The script removes its temp app after a successful run and keeps it on failure. Dark-mode browser tests: keyboard resize and divider border color (light vs dark) in `e2e/accessibility.spec.ts`, passing.
 
 
 - Unit tests for sizing and constraint math

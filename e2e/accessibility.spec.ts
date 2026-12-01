@@ -121,6 +121,18 @@ test('dark theme keeps keyboard resizing working', async ({ page }) => {
   expect(await readValue(divider)).toBeCloseTo(start + 1.25, 1);
 });
 
+test('dark theme changes the divider border color', async ({ page }) => {
+  await page.goto('/');
+  const borderColor = (sectionId: string) =>
+    page.locator(`#${sectionId} [data-splitter-divider]`).evaluate(
+      (el) => getComputedStyle(el as HTMLElement).borderLeftColor,
+    );
+
+  const light = await borderColor('horizontal-e2e');
+  const dark = await borderColor('dark-e2e');
+  expect(dark).not.toBe(light);
+});
+
 test('focused divider shows a visible focus indicator', async ({ page }) => {
   await page.goto('/');
   const divider = page.locator('#horizontal-e2e [data-splitter-divider]');
