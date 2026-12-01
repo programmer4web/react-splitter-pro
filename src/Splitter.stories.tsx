@@ -36,6 +36,33 @@ export const HorizontalLayout: Story = {
   ),
 };
 
+export const NestedStressLayout: Story = {
+  render: () => (
+    <Splitter sx={{ height: 520, p: 1 }}>
+      <Splitter.Panel id="left" defaultSize="38%" minSize="20%">
+        <HeavyGrid />
+      </Splitter.Panel>
+      <Splitter.Panel id="right" defaultSize="62%" minSize="30%">
+        <Splitter orientation="vertical" sx={{ height: '100%' }}>
+          <Splitter.Panel id="top" defaultSize="55%"><HeavyGrid label="Top stress child" /></Splitter.Panel>
+          <Splitter.Panel id="bottom" defaultSize="45%"><HeavyGrid label="Bottom stress child" /></Splitter.Panel>
+        </Splitter>
+      </Splitter.Panel>
+    </Splitter>
+  ),
+};
+
+function HeavyGrid({ label = 'Heavy stress child' }: { label?: string }) {
+  return (
+    <div style={{ height: '100%', overflow: 'auto', padding: 12 }}>
+      <strong>{label}</strong>
+      <div>{Array.from({ length: 400 }, (_, index) => (
+        <div key={index} style={{ height: 18, borderBottom: '1px solid rgba(127,127,127,.12)' }}>{index + 1}</div>
+      ))}</div>
+    </div>
+  );
+}
+
 export const VerticalLayout: Story = {
   render: () => (
     <Splitter orientation="vertical" sx={{ height: 500, p: 2, gap: 2 }}>

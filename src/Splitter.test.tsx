@@ -145,6 +145,44 @@ describe('Splitter layout', () => {
     expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['35', '65']);
   });
 
+  it('renders nested splitters with independent divider controls', () => {
+    const { container } = render(
+      <Splitter>
+        <Splitter.Panel id="outer-left" defaultSize="50%">
+          <Splitter orientation="vertical">
+            <Splitter.Panel id="inner-top" defaultSize="40%">Top</Splitter.Panel>
+            <Splitter.Panel id="inner-bottom" defaultSize="60%">Bottom</Splitter.Panel>
+          </Splitter>
+        </Splitter.Panel>
+        <Splitter.Panel id="outer-right" defaultSize="50%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    const dividers = container.querySelectorAll('[data-splitter-divider]');
+    expect(dividers).toHaveLength(2);
+    expect(dividers[0]).toHaveAttribute('aria-orientation', 'horizontal');
+    expect(dividers[1]).toHaveAttribute('aria-orientation', 'vertical');
+  });
+
+  it('marks the splitter as dragging while an iframe pane is present', () => {
+    const { container } = render(
+      <Splitter>
+        <Splitter.Panel id="left" defaultSize="40%"><iframe title="frame" /></Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="60%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+    const root = container.querySelector('[data-orientation]') as HTMLElement;
+    root.getBoundingClientRect = () => ({
+      width: 1000, height: 500, top: 0, left: 0, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}),
+    });
+    const divider = container.querySelector('[data-divider-index="0"]') as HTMLElement;
+
+    fireEvent.pointerDown(divider, { pointerId: 41, button: 0, clientX: 400 });
+    expect(root).toHaveAttribute('data-resizing', 'true');
+    fireEvent.pointerUp(divider, { pointerId: 41, clientX: 400 });
+    expect(root).not.toHaveAttribute('data-resizing');
+  });
+
   it('uses the vertical pointer axis for vertically stacked panels', () => {
     const { container } = render(
       <Splitter orientation="vertical">

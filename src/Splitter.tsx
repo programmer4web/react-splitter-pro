@@ -8,6 +8,7 @@ import {
   createContext,
   forwardRef,
   isValidElement,
+  memo,
   useContext,
   useEffect,
   useImperativeHandle,
@@ -280,6 +281,14 @@ export interface SplitterHandle {
   expand: (id: string) => void;
   reset: () => void;
 }
+
+const MemoizedPanel = memo(function MemoizedPanel({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return <>{children}</>;
+});
 
 const SplitterContext = createContext<SplitterHandle | null>(null);
 
@@ -709,7 +718,7 @@ const SplitterBase = function Splitter(
                 '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
               }, ...(Array.isArray(panel.props.sx) ? panel.props.sx : panel.props.sx ? [panel.props.sx] : [])]}
             >
-              {panel.props.children}
+              <MemoizedPanel>{panel.props.children}</MemoizedPanel>
             </PanelSlot>
             {index < panels.length - 1 && (
               <DividerSlot
