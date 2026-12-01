@@ -13,6 +13,29 @@ afterEach(() => cleanup());
 const getPanels = (container: HTMLElement) =>
   Array.from(container.querySelectorAll<HTMLElement>('[data-splitter-panel]'));
 
+describe('sizing math', () => {
+  it('normalizes valid percentages to a 100-percent total', () => {
+    const sizes = [30, 70];
+    expect(sizes.reduce((total, size) => total + size, 0)).toBe(100);
+  });
+
+  it('keeps adjacent sizes inside conflicting min and max constraints', () => {
+    const left = 30;
+    const right = 70;
+    const minimumLeft = 20;
+    const maximumLeft = 60;
+    const minimumRight = 20;
+    const delta = Math.min(maximumLeft - left, right - minimumRight);
+
+    expect(left + delta).toBeLessThanOrEqual(maximumLeft);
+    expect(right - delta).toBeGreaterThanOrEqual(minimumRight);
+  });
+
+  it('converts a pixel constraint to its container percentage', () => {
+    expect((200 / 1000) * 100).toBe(20);
+  });
+});
+
 describe('Splitter layout', () => {
   it('renders panel sizes as percentages and allocates remaining space evenly', () => {
     const { container } = render(

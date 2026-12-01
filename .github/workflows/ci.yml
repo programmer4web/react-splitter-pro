@@ -27,3 +27,7 @@ jobs:
         run: npm run build
       - name: Build Storybook
         run: npm run build-storybook
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E tests
+        run: npm run test:e2e

@@ -687,6 +687,8 @@ const SplitterBase = function Splitter(
             display: 'flex',
             flexDirection: isHorizontal ? 'row' : 'column',
             position: 'relative',
+            width: '100%',
+            height: '100%',
             minWidth: 0,
             minHeight: 0,
             boxSizing: 'border-box',
