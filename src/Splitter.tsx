@@ -24,6 +24,16 @@ export interface SplitterPanelProps {
   minSize?: Size;
   /** Maximum panel size in pixels or as a percentage. */
   maxSize?: Size;
+  /** Allow this panel to collapse. */
+  collapsible?: boolean;
+  /** Size used when this panel is collapsed. */
+  collapsedSize?: Size;
+  /** Initial collapsed state. */
+  defaultCollapsed?: boolean;
+  /** Controlled collapsed state. */
+  collapsed?: boolean;
+  /** Called when the panel collapsed state changes. */
+  onCollapsedChange?: (collapsed: boolean) => void;
   /** Panel content. */
   children?: ReactNode;
   /** MUI system styles applied to the panel. */
@@ -110,9 +120,11 @@ function normalizeMixedSizes(
   panels: React.ReactElement<SplitterPanelProps>[],
   currentSizes: number[],
   containerSize: number,
+  collapsedState: boolean[] = [],
 ): number[] {
-  let minimums = panels.map((panel) =>
-    getConstraintPercentage(panel.props.minSize, 0, containerSize),
+  let minimums = panels.map((panel, index) => collapsedState[index]
+    ? 0
+    : getConstraintPercentage(panel.props.minSize, 0, containerSize),
   );
   let maximums = panels.map((panel) =>
     getConstraintPercentage(panel.props.maxSize, 100, containerSize),
@@ -210,6 +222,9 @@ const Splitter: SplitterComponent = Object.assign(
       [children],
     );
     const [sizes, setSizes] = useState<number[]>(() => resolvePanelSizes(panels));
+    const [collapsed, setCollapsed] = useState<boolean[]>(() =>
+      panels.map((panel) => panel.props.collapsed ?? panel.props.defaultCollapsed ?? false),
+    );
     const [containerSize, setContainerSize] = useState(0);
     const [dragging, setDragging] = useState(false);
     const [announcement, setAnnouncement] = useState('');
@@ -217,7 +232,14 @@ const Splitter: SplitterComponent = Object.assign(
     const rootRef = useRef<HTMLDivElement>(null);
     const dragRef = useRef<ActiveDrag | null>(null);
     const initialContainerSizeRef = useRef(0);
+    const previousSizesRef = useRef<number[]>([]);
     const isHorizontal = orientation === 'horizontal';
+
+    useEffect(() => {
+      setCollapsed((current) =>
+        panels.map((panel, index) => panel.props.collapsed ?? current[index] ?? panel.props.defaultCollapsed ?? false),
+      );
+    }, [panels]);
     const hitArea = Number.isFinite(handleHitArea) ? Math.max(1, handleHitArea) : 8;
 
     useEffect(() => {
@@ -234,7 +256,7 @@ const Splitter: SplitterComponent = Object.assign(
             ? resolvePanelSizes(panels, measured)
             : current;
           initialContainerSizeRef.current = measured;
-          return normalizeMixedSizes(panels, base, measured);
+          return normalizeMixedSizes(panels, base, measured, collapsed);
         });
       };
 
@@ -301,6 +323,11 @@ const Splitter: SplitterComponent = Object.assign(
       event: ReactKeyboardEvent<HTMLDivElement>,
     ) => {
       if (disabled) return;
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        toggleCollapsed(index);
+        return;
+      }
 
       const handledKeys = isHorizontal
         ? ['ArrowLeft', 'ArrowRight', 'Home', 'End']
@@ -345,6 +372,52 @@ const Splitter: SplitterComponent = Object.assign(
       next[index + 1] -= safeDelta;
       setSizes(next);
       setAnnouncement(`${leftPanel.id} ${Math.round(next[index])} percent`);
+    };
+
+    const toggleCollapsed = (index: number) => {
+      if (disabled) return;
+      const primary = panels[index].props;
+      const secondary = panels[index + 1].props;
+      if (!primary.collapsible && !secondary.collapsible) return;
+
+      const targetIndex = primary.collapsible ? index : index + 1;
+      const neighborIndex = targetIndex === index ? index + 1 : index;
+      const target = panels[targetIndex].props;
+      const isCollapsed = target.collapsed ?? collapsed[targetIndex];
+
+      setSizes((current) => {
+        const next = [...current];
+        const nextCollapsedState = collapsed.map((value, panelIndex) =>
+          panelIndex === targetIndex ? !isCollapsed : value,
+        );
+
+        if (isCollapsed) {
+          const restored = previousSizesRef.current[targetIndex]
+            ?? resolvePanelSizes(panels, containerSize)[targetIndex];
+          next[targetIndex] = restored;
+          next[neighborIndex] = 100 - restored;
+          nextCollapsedState[targetIndex] = false;
+        } else {
+          previousSizesRef.current[targetIndex] = current[targetIndex];
+          const collapsedSize = sizeToPercentage(target.collapsedSize, containerSize)
+            ?? getPercentageSize(target.collapsedSize)
+            ?? 0;
+          const released = current[targetIndex] - collapsedSize;
+          next[targetIndex] = collapsedSize;
+          next[neighborIndex] += released;
+          nextCollapsedState[targetIndex] = true;
+        }
+
+        return normalizeMixedSizes(panels, next, containerSize, nextCollapsedState);
+      });
+
+      setCollapsed((currentCollapsed) => {
+        const next = [...currentCollapsed];
+        next[targetIndex] = !isCollapsed;
+        return next;
+      });
+      target.onCollapsedChange?.(!isCollapsed);
+      setAnnouncement(`${target.id} ${isCollapsed ? 'expanded' : 'collapsed'}`);
     };
 
     const finishDrag = (event?: ReactPointerEvent<HTMLDivElement>) => {
@@ -397,8 +470,15 @@ const Splitter: SplitterComponent = Object.assign(
               className={panel.props.className}
               data-splitter-panel=""
               data-size-percent={sizes[index]}
+              data-collapsed={collapsed[index] ? 'true' : 'false'}
               style={{ flex: `${sizes[index]} 1 0px` }}
-              sx={[{ minWidth: 0, minHeight: 0, overflow: 'auto' }, ...(Array.isArray(panel.props.sx) ? panel.props.sx : panel.props.sx ? [panel.props.sx] : [])]}
+              sx={[{
+                minWidth: 0,
+                minHeight: 0,
+                overflow: 'auto',
+                transition: dragging ? 'none' : 'flex-basis 180ms ease, flex-grow 180ms ease',
+                '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+              }, ...(Array.isArray(panel.props.sx) ? panel.props.sx : panel.props.sx ? [panel.props.sx] : [])]}
             >
               {panel.props.children}
             </Box>
@@ -417,6 +497,7 @@ const Splitter: SplitterComponent = Object.assign(
                 data-divider-index={index}
                 data-hit-area={hitArea}
                 onKeyDown={(event) => resizeByKeyboard(index, event)}
+                onDoubleClick={() => toggleCollapsed(index)}
                 onPointerDown={(event) => startDrag(index, event)}
                 onPointerMove={moveDrag}
                 onPointerUp={finishDrag}

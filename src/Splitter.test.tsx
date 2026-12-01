@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import Splitter from './Splitter';
 
@@ -199,6 +199,63 @@ describe('Splitter layout', () => {
 
     fireEvent.keyDown(divider, { key: 'ArrowRight' });
     expect(getPanels(container)[0].dataset.sizePercent).toBeCloseTo(39);
+  });
+
+  it('collapses and restores a panel with Enter', () => {
+    const { container } = render(
+      <Splitter keyboardStep={10}>
+        <Splitter.Panel id="left" collapsible defaultSize="40%" minSize="20%">Left</Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="60%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+    const divider = container.querySelector('[role="separator"]') as HTMLElement;
+
+    fireEvent.keyDown(divider, { key: 'Enter' });
+    expect(getPanels(container)[0].dataset.collapsed).toBe('true');
+    expect(getPanels(container)[0].dataset.sizePercent).toBe('0');
+    expect(getPanels(container)[1].dataset.sizePercent).toBe('100');
+
+    fireEvent.keyDown(divider, { key: 'Enter' });
+    expect(getPanels(container)[0].dataset.collapsed).toBe('false');
+    expect(getPanels(container)[0].dataset.sizePercent).toBeCloseTo(40);
+    expect(getPanels(container)[1].dataset.sizePercent).toBeCloseTo(60);
+  });
+
+  it('collapses on double-click and keeps controlled state props', () => {
+    const { container } = render(
+      <Splitter>
+        <Splitter.Panel id="left" collapsible defaultSize="40%">Left</Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="60%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+    const divider = container.querySelector('[data-splitter-divider]') as HTMLElement;
+
+    fireEvent.doubleClick(divider);
+    expect(getPanels(container)[0].dataset.collapsed).toBe('true');
+    expect(getPanels(container)[1].dataset.sizePercent).toBe('100');
+
+    fireEvent.doubleClick(divider);
+    expect(getPanels(container)[0].dataset.collapsed).toBe('false');
+  });
+
+  it('reports controlled collapse changes and supports defaultCollapsed', () => {
+    const onCollapsedChange = vi.fn();
+    const { container } = render(
+      <Splitter>
+        <Splitter.Panel
+          id="left"
+          collapsible
+          defaultCollapsed
+          defaultSize="40%"
+          onCollapsedChange={onCollapsedChange}
+        >Left</Splitter.Panel>
+        <Splitter.Panel id="right" defaultSize="60%">Right</Splitter.Panel>
+      </Splitter>,
+    );
+
+    expect(getPanels(container)[0].dataset.collapsed).toBe('true');
+    fireEvent.doubleClick(container.querySelector('[data-splitter-divider]') as HTMLElement);
+    expect(onCollapsedChange).toHaveBeenCalledWith(false);
   });
 
   it('does not resize by keyboard when disabled', () => {
