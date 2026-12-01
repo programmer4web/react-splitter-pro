@@ -1,8 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, forwardRef } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
+import type { HTMLAttributes } from 'react';
 import Splitter, { useSplitter } from './Splitter';
 import type { SplitterHandle } from './Splitter';
 
@@ -362,6 +363,36 @@ describe('Splitter layout', () => {
     );
 
     expect(getPanels(container).map((panel) => panel.dataset.sizePercent)).toEqual(['50', '50']);
+  });
+
+  it('renders custom slots and theme dark/RTL direction', () => {
+    const RootSlot = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>((props, ref) => (
+      <section ref={ref} data-testid="custom-root" {...props} />
+    ));
+    const PanelSlot = (props: HTMLAttributes<HTMLDivElement>) => (
+      <article data-testid="custom-panel" {...props} />
+    );
+    const DividerSlot = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>((props, ref) => (
+      <div ref={ref} data-testid="custom-divider" {...props} />
+    ));
+    const theme = createTheme({ direction: 'rtl', palette: { mode: 'dark' } });
+
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <Splitter
+          slots={{ root: RootSlot, panel: PanelSlot, divider: DividerSlot }}
+          slotProps={{ root: { 'aria-label': 'custom splitter' } }}
+        >
+          <Splitter.Panel id="left" defaultSize="40%">Left</Splitter.Panel>
+          <Splitter.Panel id="right" defaultSize="60%">Right</Splitter.Panel>
+        </Splitter>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByTestId('custom-root')).toHaveAttribute('dir', 'rtl');
+    expect(screen.getAllByTestId('custom-panel')).toHaveLength(2);
+    expect(screen.getByTestId('custom-divider')).toBeInTheDocument();
+    expect(container.querySelector('[data-orientation]')).toBeInTheDocument();
   });
 
   it('does not resize by keyboard when disabled', () => {

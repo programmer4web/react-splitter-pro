@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box';
-import type { SxProps, Theme } from '@mui/material/styles';
+import type { ComponentsOverrides, SxProps, Theme } from '@mui/material/styles';
+import { useThemeProps } from '@mui/material/styles';
 import { useTheme } from '@mui/material/styles';
 import {
   Children,
@@ -15,6 +16,7 @@ import {
   useState,
 } from 'react';
 import type {
+  ElementType,
   ForwardedRef,
   HTMLAttributes,
   KeyboardEvent as ReactKeyboardEvent,
@@ -56,6 +58,22 @@ export interface SplitterPanelProps {
 }
 
 /** Props for the Splitter root. */
+export interface SplitterSlots {
+  root?: ElementType;
+  panel?: ElementType;
+  divider?: ElementType;
+  handle?: ElementType;
+  collapseButton?: ElementType;
+}
+
+export interface SplitterSlotProps {
+  root?: Record<string, unknown>;
+  panel?: Record<string, unknown>;
+  divider?: Record<string, unknown>;
+  handle?: Record<string, unknown>;
+  collapseButton?: Record<string, unknown>;
+}
+
 export interface SplitterProps extends HTMLAttributes<HTMLDivElement> {
   /** Direct `Splitter.Panel` children. */
   children?: ReactNode;
@@ -77,6 +95,10 @@ export interface SplitterProps extends HTMLAttributes<HTMLDivElement> {
   onResizeEnd?: (sizes: number[]) => void;
   /** localStorage key used to persist sizes and collapsed state. */
   persistKey?: string;
+  /** Custom components for splitter areas. */
+  slots?: SplitterSlots;
+  /** Props passed to custom splitter slots. */
+  slotProps?: SplitterSlotProps;
   /** MUI system styles applied to the root. */
   sx?: SxProps<Theme>;
 }
@@ -275,21 +297,32 @@ type SplitterComponent = React.ForwardRefExoticComponent<
  * MUI-themed flex container for statically sized panels.
  * Interactive resizing and pixel constraints are introduced in later milestones.
  */
-const SplitterBase = function Splitter({
-    children,
-    orientation = 'horizontal',
-    handleHitArea = 8,
-    keyboardStep = 10,
-    sizes: controlledSizes,
-    onSizesChange,
-    onResizeStart,
-    onResizeEnd,
-    persistKey,
-    disabled = false,
-    sx,
-    className,
-    ...other
-  }: SplitterProps, ref: ForwardedRef<SplitterHandle>) {
+const SplitterBase = function Splitter(
+  props: SplitterProps,
+  ref: ForwardedRef<SplitterHandle>,
+) {
+    const resolvedProps = useThemeProps({ props, name: 'MuiSplitter' });
+    const {
+      children,
+      orientation = 'horizontal',
+      handleHitArea = 8,
+      keyboardStep = 10,
+      sizes: controlledSizes,
+      onSizesChange,
+      onResizeStart,
+      onResizeEnd,
+      persistKey,
+      disabled = false,
+      sx,
+      className,
+      slots = {},
+      slotProps = {},
+      ...other
+    } = resolvedProps;
+    const RootSlot = slots.root ?? Box;
+    const PanelSlot = slots.panel ?? Box;
+    const DividerSlot = slots.divider ?? Box;
+    const HandleSlot = slots.handle ?? Box;
     const panels = useMemo(
       () => Children.toArray(children).filter(
         (child): child is React.ReactElement<SplitterPanelProps> =>
@@ -630,12 +663,14 @@ const SplitterBase = function Splitter({
 
     return (
       <SplitterContext.Provider value={handleValue}>
-      <Box
+      <RootSlot
         ref={rootRef}
         className={className}
         {...other}
         data-orientation={orientation}
         data-resizing={dragging ? 'true' : undefined}
+        dir={theme.direction === 'rtl' ? 'rtl' : 'ltr'}
+        {...(slotProps.root as object)}
         onPointerMove={moveDrag}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
@@ -655,13 +690,14 @@ const SplitterBase = function Splitter({
       >
         {panels.map((panel, index) => (
           <Fragment key={panel.key ?? panel.props.id}>
-            <Box
+            <PanelSlot
               id={panel.props.id}
               className={panel.props.className}
               data-splitter-panel=""
               data-size-percent={sizes[index]}
               data-collapsed={collapsed[index] ? 'true' : 'false'}
               style={{ flex: `${sizes[index]} 1 0px` }}
+              {...(slotProps.panel as object)}
               sx={[{
                 minWidth: 0,
                 minHeight: 0,
@@ -671,9 +707,9 @@ const SplitterBase = function Splitter({
               }, ...(Array.isArray(panel.props.sx) ? panel.props.sx : panel.props.sx ? [panel.props.sx] : [])]}
             >
               {panel.props.children}
-            </Box>
+            </PanelSlot>
             {index < panels.length - 1 && (
-              <Box
+              <DividerSlot
                 key={`divider-${panel.props.id}-${panels[index + 1].props.id}`}
                 data-splitter-divider=""
                 role="separator"
@@ -686,13 +722,14 @@ const SplitterBase = function Splitter({
                 aria-label={`Resize ${panel.props.id} and ${panels[index + 1].props.id}`}
                 data-divider-index={index}
                 data-hit-area={hitArea}
-                onKeyDown={(event) => resizeByKeyboard(index, event)}
+                onKeyDown={(event: ReactKeyboardEvent<HTMLDivElement>) => resizeByKeyboard(index, event)}
                 onDoubleClick={() => toggleCollapsed(index)}
-                onPointerDown={(event) => startDrag(index, event)}
+                onPointerDown={(event: ReactPointerEvent<HTMLDivElement>) => startDrag(index, event)}
                 onPointerMove={moveDrag}
                 onPointerUp={finishDrag}
                 onPointerCancel={finishDrag}
                 onLostPointerCapture={() => finishDrag()}
+                {...(slotProps.divider as object)}
                 sx={{
                   flex: `0 0 ${hitArea}px`,
                   alignSelf: 'stretch',
@@ -723,6 +760,7 @@ const SplitterBase = function Splitter({
                     outlineOffset: 2,
                   },
                 }}
+                {...(slotProps.handle as object)}
               />
             )}
           </Fragment>
@@ -743,7 +781,7 @@ const SplitterBase = function Splitter({
         >
           {announcement}
         </Box>
-      </Box>
+      </RootSlot>
       </SplitterContext.Provider>
     );
   };
