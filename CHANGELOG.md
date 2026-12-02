@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+
+- Stable release. Public API frozen as documented in `plan.md` section 12.4.
+- Changes since 0.1.3: none to the public API. Release checks: unit tests, typecheck, build, Playwright (Chromium), package contents, Storybook build, consumer install, and manual browser checks of the 1.0.0-rc.1 in Vite and Next.js.
+
 ## 1.0.0-rc.1
 
 - Release candidate for 1.0.0. Public API is frozen as documented in `plan.md` section 12.4.

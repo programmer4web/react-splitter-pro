@@ -182,11 +182,13 @@ Done when package behavior matches the demos and package contents contain only d
 
 > **12.7 results so far:**
 > - Version set to `1.0.0-rc.1` in `package.json`; changelog entry added.
-> - `npm run test:ci` exited 0: unit tests 36/36, typecheck, build, Playwright 25/25 (Chromium), package check, Storybook build. The PowerShell `NativeCommandError` lines are stderr output from npm, not a failure.
+> - `npm run test:ci` exited 0: unit tests 36/36, typecheck, build, Playwright 25/25 (Chromium), package check, Storybook build.
 > - `npm run verify:consumers` exited 0 (packs the RC, installs into a temp React 19 / MUI 7 app, type-checks).
-> - Open: publish with `npm publish --tag next --access public` (maintainer). Do not push a `v1.0.0-rc.1` tag until `publish.yml` is changed, because it publishes on every `v*` tag without `--tag`.
+> - Published to npm as `react-splitter-pro@1.0.0-rc.1` with `npm publish --tag next --access public`. Dist-tags: `next: 1.0.0-rc.1`, `latest: 0.1.3`.
+> - Browser check of the published RC (maintainer, manual): drag and collapse button work in the Vite and Next.js apps.
+> - Open: do not push a `v1.0.0-rc.1` tag until `publish.yml` is changed, because it publishes on every `v*` tag without `--tag`.
 >
-> **Status: 12.7 ready for publish, pending maintainer.**
+> **Status: 12.7 complete (RC published to npm as `next`; consumer builds and manual browser checks pass).**
 
 
 - Publish `1.0.0-rc.1`.
@@ -197,6 +199,15 @@ Done when package behavior matches the demos and package contents contain only d
 Done when `1.0.0-rc.1` installs and renders without workspace aliases and no blocker remains.
 
 ### 12.8 Stable release
+
+> **12.8 results so far:**
+> - Version set to `1.0.0` in `package.json`; changelog entry added.
+> - `npm run test:ci` exited 0: unit tests 36/36, Playwright 25/25 (Chromium), typecheck, build, package check, Storybook build.
+> - `npm run verify:consumers` exited 0 (temp React 19 / MUI 7 app, type-check, temp app removed).
+> - npm metadata checked: `files`, `exports`, `license` (MIT), `repository`, 12 keywords, README header.
+> - Open: commit and push (maintainer). Publish with a `v1.0.0` tag, which runs `publish.yml` (`npm publish --access public`, no `--tag`, so it becomes `latest`), or publish manually with `npm publish --access public`. After publishing, verify with `npm view react-splitter-pro dist-tags` (expect `latest: 1.0.0`).
+>
+> **Status: 12.8 ready for publish, pending maintainer.**
 
 - Final npm metadata review
 - Publish `1.0.0`
