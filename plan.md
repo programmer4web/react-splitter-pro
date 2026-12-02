@@ -180,6 +180,15 @@ Done when package behavior matches the demos and package contents contain only d
 
 ### 12.7 Release candidate
 
+> **12.7 results so far:**
+> - Version set to `1.0.0-rc.1` in `package.json`; changelog entry added.
+> - `npm run test:ci` exited 0: unit tests 36/36, typecheck, build, Playwright 25/25 (Chromium), package check, Storybook build. The PowerShell `NativeCommandError` lines are stderr output from npm, not a failure.
+> - `npm run verify:consumers` exited 0 (packs the RC, installs into a temp React 19 / MUI 7 app, type-checks).
+> - Open: publish with `npm publish --tag next --access public` (maintainer). Do not push a `v1.0.0-rc.1` tag until `publish.yml` is changed, because it publishes on every `v*` tag without `--tag`.
+>
+> **Status: 12.7 ready for publish, pending maintainer.**
+
+
 - Publish `1.0.0-rc.1`.
 - Install the RC tarball in fresh Vite and Next.js projects.
 - Run the compatibility smoke test.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.1
+
+- Release candidate for 1.0.0. Public API is frozen as documented in `plan.md` section 12.4.
+- No API changes since 0.1.3. Release-candidate checks: unit tests, typecheck, build, Playwright (Chromium), package contents, Storybook build, and consumer install.
+
 ## 0.1.3
 
 - **Added:** collapse button for each collapsible panel, with `aria-expanded`, `aria-controls`, and a label. It is rendered only when the splitter has at least two panels.

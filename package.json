@@ -1,6 +1,6 @@
 {
   "name": "react-splitter-pro",
-  "version": "0.1.3",
+  "version": "1.0.0-rc.1",
   "description": "An accessible, MUI-native resizable panels component for React.",
   "main": "dist/index.js",
   "module": "dist/index.esm.js",
