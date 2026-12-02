@@ -207,7 +207,7 @@ Done when `1.0.0-rc.1` installs and renders without workspace aliases and no blo
 > - npm metadata checked: `files`, `exports`, `license` (MIT), `repository`, 12 keywords, README header.
 > - Open: commit and push (maintainer). Publish with a `v1.0.0` tag, which runs `publish.yml` (`npm publish --access public`, no `--tag`, so it becomes `latest`), or publish manually with `npm publish --access public`. After publishing, verify with `npm view react-splitter-pro dist-tags` (expect `latest: 1.0.0`).
 >
-> **Status: 12.8 ready for publish, pending maintainer.**
+> **Status: 12.8 complete. Published to npm as `latest` (1.0.0). Git tag `v1.0.0` pushed to origin.**
 
 - Final npm metadata review
 - Publish `1.0.0`
